@@ -2,8 +2,9 @@
 Capital Structure Optimiser
 Find the debt ratio that minimises WACC.
 
-WACC(w) = Ku − t·Ku·w + (1 − t)·w·s(w)
-Optimum: t·Ku = (1 − t)·[s(w) + w·s'(w)]
+WACC = (E/V) × Ke + (D/V) × Kd × (1 − t)
+     = Ku − t × Ku × (D/V) + (1 − t) × (D/V) × spread
+Optimum: t × Ku = (1 − t) × [spread + (D/V) × change in spread]
 """
 import numpy as np
 import pandas as pd
@@ -110,7 +111,7 @@ CONCEPTS = [
          plain="Every rupee in a company comes from **owners** (equity) or **lenders** (debt). Owners are paid last and keep whatever "
                "is left, so they want a higher return. Lenders are paid first, a fixed amount, so they accept less. "
                "**Capital structure is the mix**, usually measured as D/V (debt ÷ total value) or D/E (debt ÷ equity).",
-         latex=[r"\frac{D}{V} = \frac{D}{D+E} \qquad \frac{D}{E} = \frac{D/V}{1 - D/V}"],
+         latex=[r"\text{D/V} = \frac{\text{D}}{\text{D} + \text{E}} \qquad \text{D/E} = \frac{\text{D/V}}{\text{E/V}} \qquad \text{E/V} = 1 - \text{D/V}"],
          analogy="**Same house, two ways to buy it:** all cash, or 70% home loan. The house is the same house. "
                  "The loan changes how much of the risk sits on your own money.",
          india="TCS has almost no debt. Power utilities and road developers typically borrow heavily.",
@@ -118,7 +119,7 @@ CONCEPTS = [
     dict(t="2 · Modigliani–Miller I: the pizza (no taxes)",
          plain="In a perfect world (no taxes, no bankruptcy costs, everyone borrows on the same terms), **a company's value comes "
                "from its business cash flows, not from how they are sliced** between owners and lenders.",
-         latex=[r"V_L = V_U"],
+         latex=[r"\text{V(levered)} = \text{V(unlevered)}"],
          analogy="**Pizza:** 'Cut my pizza into four slices, please. I'm not hungry enough for eight.' Slicing changes the pieces, "
                  "not the pizza. **Coin game, Round 1:** both shops end with 12 coins.",
          india="Nobody thinks the world is perfect. MM is the benchmark: relax one assumption at a time and see exactly what debt does.",
@@ -127,8 +128,8 @@ CONCEPTS = [
     dict(t="3 · Modigliani–Miller II: cheap debt makes equity dearer",
          plain="As debt rises, owners carry more risk, so **their required return rises in a straight line**. That exactly cancels "
                "the cheaper debt, so **WACC stays the same** (without taxes).",
-         latex=[r"K_e = K_u + (K_u - K_d)\,\frac{D}{E}",
-                r"\text{WACC} = \frac{E}{V}K_e + \frac{D}{V}K_d = K_u"],
+         latex=[r"\text{Ke} = \text{Ku} + (\text{Ku} - \text{Kd}) \times \text{D/E}",
+                r"\text{WACC} = (\text{E/V}) \times \text{Ke} + (\text{D/V}) \times \text{Kd} = \text{Ku} \quad (\text{no tax})"],
          analogy="**See-saw:** debt pushes Ke up on one side; the pivot (WACC) stays put. **Coin game:** Lata earns 30% = 20% + "
                  "(20% − 10%) × 1, and WACC = ½ × 30% + ½ × 10% = 20%.",
          india="'Debt is cheaper, so it lowers our cost of capital' is the most common boardroom claim. Without taxes, it's wrong.",
@@ -136,7 +137,7 @@ CONCEPTS = [
     dict(t="4 · Debt concentrates risk: levered and unlevered beta",
          plain="Lenders take a fixed amount, so **all the ups and downs of the business land on the owners**. The business is no "
                "riskier; the owners' share is. Asset (unlevered) beta measures business risk; equity (levered) beta adds financial risk.",
-         latex=[r"\beta_E = \beta_A\left[1 + (1-t)\frac{D}{E}\right] \qquad \beta_A = \frac{\beta_E}{1 + (1-t)\,D/E}"],
+         latex=[r"\beta\text{E} = \beta\text{A} \times [1 + (1 - t) \times \text{D/E}] \qquad \beta\text{A} = \beta\text{E} \div [1 + (1 - t) \times \text{D/E}]"],
          analogy="**Dal and tadka:** the plain dal is the business (asset beta). Debt is the tadka: the owner's bowl gets spicier "
                  "(equity beta). **Coin game:** Lata's pile swings 4 coins, Shanti's 2.",
          india="To value a division or an unlisted firm: take a listed competitor's beta, **unlever** it at the competitor's D/E, "
@@ -145,8 +146,9 @@ CONCEPTS = [
     dict(t="5 · Taxes: the interest tax shield",
          plain="Interest is paid **before** tax, so a company with debt pays less tax. That saving stays with investors instead of "
                "going to the government. **With taxes, debt adds value and WACC falls as debt rises.**",
-         latex=[r"\text{Tax shield per year} = t \times \text{Interest} \qquad PV = t \times D \;(\text{permanent debt})",
-                r"V_L = V_U + tD \qquad K_e = K_u + (K_u - K_d)(1-t)\frac{D}{E}"],
+         latex=[r"\text{Tax shield per year} = \text{Interest} \times t \qquad \text{PV} = t \times \text{D} \;\; (\text{permanent debt})",
+                r"\text{V(levered)} = \text{V(unlevered)} + t \times \text{D} \qquad \text{Ke} = \text{Ku} + (\text{Ku} - \text{Kd})(1 - t) \times \text{D/E}",
+                r"\text{WACC} = (\text{E/V}) \times \text{Ke} + (\text{D/V}) \times \text{Kd} \times (1 - t)"],
          analogy="**The government as a silent partner:** every rupee of interest comes with a tax discount. "
                  "**Coin game, Round 2:** the shop with a loan gives investors 5 coins instead of 4.",
          india="At India's ~25% corporate rate, ₹100 crore of interest saves about ₹25 crore of tax.",
@@ -155,7 +157,7 @@ CONCEPTS = [
          plain="Too much debt brings **distress costs**: direct (lawyers, courts) and indirect, often bigger (customers leave, "
                "suppliers want cash upfront, staff quit, good projects are skipped). Lenders also charge more. "
                "**Borrow until the tax saving from one more rupee of debt equals the extra distress cost.**",
-         latex=[r"V = V_U + PV(\text{tax shield}) - PV(\text{distress costs})"],
+         latex=[r"\text{V} = \text{V(unlevered)} + \text{PV(tax shield)} - \text{PV(distress costs)}"],
          analogy="**Chilli in the curry:** a little improves it, too much ruins it. **Coin game, Round 3:** Vakil Uncle takes the first coin.",
          india="Jet Airways (2019): passengers stopped booking long before the planes stopped flying.",
          trap="Thinking the optimum is a precise point. The WACC curve is flat near the bottom: set a target range."),
@@ -179,7 +181,8 @@ CONCEPTS = [
          plain="Raise debt step by step. At each level, **relever the beta for Ke** and **use the expected rating for Kd**. "
                "WACC first falls (the tax shield wins), then rises (credit costs win). The lowest WACC is the highest value. "
                "This app does exactly that: see the other tabs.",
-         latex=[r"\text{WACC}(w) = K_u - t K_u w + (1-t)\,w\,s(w) \qquad \text{optimum: } tK_u = (1-t)\,[s(w) + w\,s'(w)]"],
+         latex=[r"\text{WACC} = (\text{E/V}) \times \text{Ke} + (\text{D/V}) \times \text{Kd} \times (1 - t)",
+                r"\text{Ke} = \text{Rf} + \beta\text{E} \times \text{MRP} \qquad \text{Kd} = \text{Rf} + \text{spread (from the rating)}"],
          analogy="**The thermostat:** turn it up and the room gets warmer, until the AC trips. Find the setting just before it trips.",
          india="CFOs cross-check with a target rating (A or better), interest cover above 3–4× and net debt/EBITDA under 2.5–3×.",
          trap="Holding Kd fixed as debt rises: WACC then falls forever ('borrow 100%'). Try the 'Hold the spread fixed' toggle."),
@@ -203,13 +206,14 @@ def concepts_tab():
     st.markdown("""
 | Idea | Formula |
 |---|---|
-| MM I, no tax | V(L) = V(U) |
+| MM I, no tax | V(levered) = V(unlevered) |
 | MM II, no tax | Ke = Ku + (Ku − Kd) × D/E |
-| MM I, with tax | V(L) = V(U) + t × D |
+| MM I, with tax | V(levered) = V(unlevered) + t × D |
 | MM II, with tax | Ke = Ku + (Ku − Kd)(1 − t) × D/E |
 | Levered beta | βE = βA × [1 + (1 − t) × D/E] |
-| WACC | E/V × Ke + D/V × Kd × (1 − t) |
-| Trade-off | V = V(U) + PV(tax shield) − PV(distress) |
+| WACC | (E/V) × Ke + (D/V) × Kd × (1 − t) |
+| Cost of equity (CAPM) | Ke = Rf + β × MRP |
+| Trade-off | V = V(unlevered) + PV(tax shield) − PV(distress) |
 """)
 
 
@@ -249,24 +253,24 @@ def practice_tab():
                     "(a) Value of each firm? (b) Firm L's cost of equity? (c) Firm L's WACC?")
         checker("p1", "Your answer to (b), Firm L's Ke (%)", 12.67, 0.05)
         stepper("s1", [
-            "Value of U = EBIT ÷ Ku = 100 ÷ 0.10 = **₹1,000 crore**.",
-            "MM I (no tax): V(L) = V(U) = **₹1,000 crore**. Equity of L = 1,000 − 400 = **₹600 crore**.",
+            "V(unlevered) = EBIT ÷ Ku = 100 ÷ 0.10 = **₹1,000 crore**.",
+            "MM I (no tax): V(levered) = V(unlevered) = **₹1,000 crore**. Equity of L = 1,000 − 400 = **₹600 crore**.",
             "Cash to L's owners = EBIT − interest = 100 − (6% × 400 = 24) = ₹76 crore. Ke = 76 ÷ 600 = **12.67%**.",
             "Check with MM II: Ke = 10% + (10% − 6%) × 400/600 = 10% + 2.67% = **12.67%** ✓",
-            "WACC = 600/1,000 × 12.67% + 400/1,000 × 6% = 7.60% + 2.40% = **10%** = Ku. Debt changed the slices, not the pizza.",
+            "WACC = (E/V) × Ke + (D/V) × Kd = 600/1,000 × 12.67% + 400/1,000 × 6% = 7.60% + 2.40% = **10%** = Ku. Debt changed the slices, not the pizza.",
         ])
 
     with probs[1]:
         st.markdown("**Add taxes.** Same business: EBIT ₹100 crore forever, Ku = 10%, now with tax at 25%. "
                     "Firm L has ₹300 crore of permanent debt at 6%.\n\n"
-                    "(a) V(U)? (b) V(L) and L's equity? (c) L's Ke? (d) L's WACC?")
+                    "(a) V(unlevered)? (b) V(levered) and L's equity? (c) L's Ke? (d) L's WACC?")
         checker("p2", "Your answer to (d), WACC (%)", 9.09, 0.05)
         stepper("s2", [
-            "V(U) = EBIT × (1 − t) ÷ Ku = 75 ÷ 0.10 = **₹750 crore**.",
-            "Tax shield = t × D = 0.25 × 300 = ₹75 crore. V(L) = 750 + 75 = **₹825 crore**. Equity = 825 − 300 = **₹525 crore**.",
+            "V(unlevered) = EBIT × (1 − t) ÷ Ku = 75 ÷ 0.10 = **₹750 crore**.",
+            "Tax shield = t × D = 0.25 × 300 = ₹75 crore. V(levered) = 750 + 75 = **₹825 crore**. Equity = 825 − 300 = **₹525 crore**.",
             "D/E = 300 ÷ 525 = 0.571. Ke = 10% + (10% − 6%) × 0.75 × 0.571 = 10% + 1.71% = **11.71%**.",
-            "Kd after tax = 6% × 0.75 = 4.5%. WACC = 525/825 × 11.71% + 300/825 × 4.5% = 7.45% + 1.64% = **9.09%**.",
-            "Check: V(L) = EBIT(1 − t) ÷ WACC = 75 ÷ 0.0909 = ₹825 crore ✓. With taxes, debt lowers WACC from 10% to 9.09%.",
+            "Kd after tax = 6% × 0.75 = 4.5%. WACC = (E/V) × Ke + (D/V) × Kd × (1 − t) = 525/825 × 11.71% + 300/825 × 4.5% = 7.45% + 1.64% = **9.09%**.",
+            "Check: V(levered) = EBIT × (1 − t) ÷ WACC = 75 ÷ 0.0909 = ₹825 crore ✓. With taxes, debt lowers WACC from 10% to 9.09%.",
         ])
 
     with probs[2]:
@@ -274,9 +278,9 @@ def practice_tab():
                     "Your firm plans D/E of 0.5. Rf = 7%, MRP = 6%.\n\n(a) Asset beta? (b) Your equity beta? (c) Your Ke?")
         checker("p3", "Your answer to (c), Ke (%)", 14.73, 0.05)
         stepper("s3", [
-            "Unlever the competitor: βA = 1.50 ÷ [1 + 0.75 × 0.8] = 1.50 ÷ 1.60 = **0.9375**. This is pure business risk.",
-            "Relever at your D/E: βE = 0.9375 × [1 + 0.75 × 0.5] = 0.9375 × 1.375 = **1.289**.",
-            "Ke = 7% + 1.289 × 6% = **14.73%**.",
+            "Unlever the competitor: βA = βE ÷ [1 + (1 − t) × D/E] = 1.50 ÷ [1 + 0.75 × 0.8] = 1.50 ÷ 1.60 = **0.9375**. This is pure business risk.",
+            "Relever at your D/E: βE = βA × [1 + (1 − t) × D/E] = 0.9375 × [1 + 0.75 × 0.5] = 0.9375 × 1.375 = **1.289**.",
+            "Ke = Rf + β × MRP = 7% + 1.289 × 6% = **14.73%**.",
             "Why it matters: using the competitor's 1.50 directly would give Ke = 16%, overstating your cost because their debt is higher.",
         ])
 
@@ -318,11 +322,11 @@ def practice_tab():
                                    "Kd pre-tax": [f"{r[5]:.1f}%" for r in rows]}), hide_index=True)
         checker("p6", "Your answer: lowest WACC (%)", round(best[7], 2), 0.05)
         stepper("s6", [
-            "D/E at each level = (D/V) ÷ (1 − D/V): " + ", ".join(f"{r[2]:.3f}" for r in rows) + ".",
+            "D/E at each level = (D/V) ÷ (E/V): " + ", ".join(f"{r[2]:.3f}" for r in rows) + ".",
             "Equity beta = 0.9 × [1 + 0.75 × D/E]: " + ", ".join(f"{r[3]:.3f}" for r in rows) + ".",
             "Ke = 6.5% + βE × 6%: " + ", ".join(f"{r[4]:.2f}%" for r in rows) + ".",
             "Kd after tax = Kd × 0.75: " + ", ".join(f"{r[6]:.2f}%" for r in rows) + ".",
-            "WACC = (1 − D/V) × Ke + D/V × Kd(1 − t): " + ", ".join(f"{r[0]}% → **{r[7]:.2f}%**" for r in rows) + ".",
+            "WACC = (E/V) × Ke + (D/V) × Kd × (1 − t): " + ", ".join(f"{r[0]}% → **{r[7]:.2f}%**" for r in rows) + ".",
             f"Lowest WACC: **{best[7]:.2f}% at {best[0]}% debt** ({best[1]}). Beyond that, the rating drop makes debt and equity both dearer.",
         ])
 
@@ -359,9 +363,9 @@ def practice_tab():
         with c2: checker("rk2", "(b) WACC (%)", wacc, 0.05)
         stepper("srnd", [
             f"Ke = Ku + (Ku − Kd)(1 − t) × D/E = {q['ku']:.1f}% + ({q['ku']:.1f}% − {q['kd']:.1f}%) × {1 - q['t'] / 100:.2f} × {q['de']} = **{ke:.2f}%**.",
-            f"Weights: E/V = 1 ÷ (1 + {q['de']}) = {ev:.3f}; D/V = {dv:.3f}.",
+            f"Weights: E/V = 1 ÷ (1 + D/E) = 1 ÷ (1 + {q['de']}) = {ev:.3f}; D/V = D/E ÷ (1 + D/E) = {dv:.3f}.",
             f"Kd after tax = {q['kd']:.1f}% × {1 - q['t'] / 100:.2f} = {q['kd'] * (1 - q['t'] / 100):.2f}%.",
-            f"WACC = {ev:.3f} × {ke:.2f}% + {dv:.3f} × {q['kd'] * (1 - q['t'] / 100):.2f}% = **{wacc:.2f}%** "
+            f"WACC = (E/V) × Ke + (D/V) × Kd × (1 − t) = {ev:.3f} × {ke:.2f}% + {dv:.3f} × {q['kd'] * (1 - q['t'] / 100):.2f}% = **{wacc:.2f}%** "
             f"(below Ku of {q['ku']:.1f}%: that's the tax shield).",
         ])
 
@@ -408,7 +412,7 @@ st.sidebar.subheader("How lenders price debt")
 model = st.sidebar.radio("Spread model", ["Smooth curve", "Rating ladder"], horizontal=True)
 p = dict(rf=rf, mrp=mrp, ba=ba, t=t, model=model, a=P["a"], b=P["b"], n=P["n"], ladder=DEFAULT_LADDER)
 if model == "Smooth curve":
-    st.sidebar.latex(r"s(w) = a + b\,w^{n}")
+    st.sidebar.latex(r"\text{spread} = a + b \times (\text{D/V})^{n}")
     p["a"] = st.sidebar.number_input("a: spread with no debt (%)", 0.0, 10.0, P["a"], 0.1, key=f"a{preset}")
     p["b"] = st.sidebar.number_input("b: steepness", 0.0, 500.0, P["b"], 1.0, key=f"b{preset}")
     p["n"] = st.sidebar.number_input("n: curvature", 1.0, 6.0, P["n"], 0.5, key=f"n{preset}")
@@ -478,8 +482,8 @@ with tabs[2]:
     with l:
         st.subheader("Benefit vs cost, in WACC points")
         f2 = go.Figure()
-        f2.add_trace(go.Scatter(x=df.w * 100, y=df["Tax benefit"], name="Tax benefit  t·Ku·w", line=dict(color=GRN, width=4)))
-        f2.add_trace(go.Scatter(x=df.w * 100, y=df["Credit cost"], name="Credit cost  (1−t)·w·s(w)", line=dict(color=RED, width=4)))
+        f2.add_trace(go.Scatter(x=df.w * 100, y=df["Tax benefit"], name="Tax benefit  t × Ku × (D/V)", line=dict(color=GRN, width=4)))
+        f2.add_trace(go.Scatter(x=df.w * 100, y=df["Credit cost"], name="Credit cost  (1 − t) × (D/V) × spread", line=dict(color=RED, width=4)))
         f2.add_trace(go.Scatter(x=df.w * 100, y=df["Tax benefit"] - df["Credit cost"], name="Net saving = Ku − WACC",
                                 line=dict(color=NAVY, width=4, dash="dash")))
         f2.add_vline(x=w_star * 100, line_color=GRN, line_dash="dot")
@@ -492,7 +496,7 @@ with tabs[2]:
         mb = np.full_like(g, t * Ku)
         mc = np.gradient(df["Credit cost"].to_numpy(), g)
         f3 = go.Figure()
-        f3.add_trace(go.Scatter(x=g * 100, y=mb, name="Marginal tax benefit  t·Ku", line=dict(color=GRN, width=4)))
+        f3.add_trace(go.Scatter(x=g * 100, y=mb, name="Marginal tax benefit  t × Ku", line=dict(color=GRN, width=4)))
         f3.add_trace(go.Scatter(x=g * 100, y=mc, name="Marginal credit cost", line=dict(color=RED, width=4)))
         f3.add_vline(x=w_star * 100, line_color=GRN, line_dash="dot",
                      annotation_text=f"optimum {w_star:.0%}", annotation_position="top")
@@ -523,11 +527,11 @@ with tabs[3]:
     with st.expander("Check one row by hand"):
         rr = tb.iloc[best]
         st.markdown(f"""
-- D/E = {rr.w:.2f} ÷ {1 - rr.w:.2f} = **{rr['D/E']:.3f}**
-- Equity beta = {ba:.2f} × [1 + (1 − {t:.2f}) × {rr['D/E']:.3f}] = **{rr['Equity beta']:.3f}**
-- Ke = {rf:.2f}% + {rr['Equity beta']:.3f} × {mrp:.2f}% = **{rr.Ke:.2f}%**
-- Kd after tax = {rr.Kd:.2f}% × (1 − {t:.2f}) = **{rr['Kd after tax']:.2f}%**
-- WACC = {1 - rr.w:.2f} × {rr.Ke:.2f}% + {rr.w:.2f} × {rr['Kd after tax']:.2f}% = **{rr.WACC:.2f}%**""")
+- D/E = (D/V) ÷ (E/V) = {rr.w:.2f} ÷ {1 - rr.w:.2f} = **{rr['D/E']:.3f}**
+- βE = βA × [1 + (1 − t) × D/E] = {ba:.2f} × [1 + (1 − {t:.2f}) × {rr['D/E']:.3f}] = **{rr['Equity beta']:.3f}**
+- Ke = Rf + βE × MRP = {rf:.2f}% + {rr['Equity beta']:.3f} × {mrp:.2f}% = **{rr.Ke:.2f}%**
+- Kd × (1 − t) = {rr.Kd:.2f}% × (1 − {t:.2f}) = **{rr['Kd after tax']:.2f}%**
+- WACC = (E/V) × Ke + (D/V) × Kd × (1 − t) = {1 - rr.w:.2f} × {rr.Ke:.2f}% + {rr.w:.2f} × {rr['Kd after tax']:.2f}% = **{rr.WACC:.2f}%**""")
 
 # ------------------------------------------------------------------ tab 4
 with tabs[4]:
@@ -561,16 +565,17 @@ with tabs[4]:
 
 # ------------------------------------------------------------------ tab 5
 with tabs[5]:
-    st.markdown("**The problem.** Choose the debt ratio w = D/V to minimise")
-    st.latex(r"\text{WACC}(w) = (1-w)\,K_e(w) + w\,K_d(w)\,(1-t)")
+    st.markdown("**The problem.** Choose the debt ratio D/V to minimise")
+    st.latex(r"\text{WACC} = (\text{E/V}) \times \text{Ke} + (\text{D/V}) \times \text{Kd} \times (1 - t)")
     st.markdown("with the two links")
-    st.latex(r"K_e(w) = R_f + \beta_A\Big[1 + (1-t)\tfrac{w}{1-w}\Big]\,\text{MRP} \qquad K_d(w) = R_f + s(w)")
-    st.markdown("**Simplify.** Substituting, the (1 − w) cancels. With Ku = Rf + βA × MRP:")
-    st.latex(r"\text{WACC}(w) = K_u \;-\; t\,K_u\,w \;+\; (1-t)\,w\,s(w)")
-    st.markdown("- **Ku**: the no-debt cost of capital (MM).\n- **− t·Ku·w**: the tax benefit, straight-line in debt.\n"
-                "- **+ (1 − t)·w·s(w)**: the credit cost, rising faster and faster as the rating falls.")
+    st.latex(r"\text{Ke} = \text{Rf} + \beta\text{E} \times \text{MRP}, \quad \beta\text{E} = \beta\text{A} \times [1 + (1 - t) \times \text{D/E}] \qquad \text{Kd} = \text{Rf} + \text{spread}")
+    st.markdown("Both Ke and Kd rise as D/V rises: Ke through βE, Kd because the spread widens as the rating falls.")
+    st.markdown("**Simplify.** Substitute Ke and Kd into WACC. The E/V cancels against the D/E inside βE. With Ku = Rf + βA × MRP (the cost of capital with no debt):")
+    st.latex(r"\text{WACC} = \text{Ku} \;-\; t \times \text{Ku} \times (\text{D/V}) \;+\; (1 - t) \times (\text{D/V}) \times \text{spread}")
+    st.markdown("- **Ku**: the no-debt cost of capital (MM).\n- **− t × Ku × (D/V)**: the tax benefit, straight-line in debt.\n"
+                "- **+ (1 − t) × (D/V) × spread**: the credit cost, rising faster and faster as the rating falls.")
     st.markdown("**Optimum.** Set the derivative to zero:")
-    st.latex(r"t\,K_u = (1-t)\,\big[s(w) + w\,s'(w)\big]")
+    st.latex(r"t \times \text{Ku} = (1 - t) \times [\text{spread} + (\text{D/V}) \times \text{change in spread}]")
     st.markdown("Marginal tax saving = marginal after-tax credit cost. With t = 0 the left side is zero: no optimum, MM holds.")
     st.markdown("**Limits of the model.** It treats the rising spread as the only cost of distress (it leaves out lost customers, "
                 "suppliers and staff), assumes a debt beta of zero when relevering, and is only as good as the spread curve. "
