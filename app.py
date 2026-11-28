@@ -362,15 +362,17 @@ def fig_mm2():
 
 
 def fig_tradeoff():
-    d = np.linspace(0, 160, 161); ts = 0.25 * d; dc = 30 * (d / 160) ** 2.6
+    # same numbers as the deck's trade-off slide: VU ₹100 cr, tax 25%, distress 0.5 / 2 / 6 / 14
+    d = np.array([0, 20, 40, 60, 80]); ts = 0.25 * d; dc = np.array([0, 0.5, 2, 6, 14]); v = 100 + ts - dc
     f = go.Figure()
-    f.add_trace(go.Scatter(x=d, y=200 + ts, name="With tax shield only", line=dict(color=GRN, width=3, dash="dash")))
-    f.add_trace(go.Scatter(x=d, y=200 + ts - dc, name="Tax shield − distress", line=dict(color=NAVY, width=5)))
-    i = int(np.argmax(200 + ts - dc))
-    f.add_trace(go.Scatter(x=[d[i]], y=[200 + ts[i] - dc[i]], mode="markers+text", marker=dict(size=16, color=RED, symbol="star"),
-                           text=[f"  best ≈ ₹{d[i]:.0f} cr"], textposition="top center", showlegend=False))
-    f.update_layout(height=300, template="simple_white", xaxis_title="Debt (₹ crore)", yaxis_title="Firm value (₹ crore)",
-                    font=dict(size=14), legend=dict(orientation="h", y=1.15), margin=dict(t=30, b=40))
+    f.add_trace(go.Scatter(x=d, y=100 + ts, name="With tax shield only", mode="lines+markers", line=dict(color=GRN, width=3, dash="dash")))
+    f.add_trace(go.Scatter(x=d, y=v, name="Tax shield − distress", mode="lines+markers", line=dict(color=NAVY, width=5), marker=dict(size=9)))
+    f.add_trace(go.Scatter(x=d, y=np.full_like(d, 100.0), name="No debt (₹100 cr)", mode="lines", line=dict(color=GREY, width=2, dash="dot")))
+    i = int(np.argmax(v))
+    f.add_trace(go.Scatter(x=[d[i]], y=[v[i]], mode="markers+text", marker=dict(size=18, color=RED, symbol="star"),
+                           text=[f"best ≈ ₹{d[i]:.0f} cr debt → ₹{v[i]:.0f} cr"], textposition="top center", showlegend=False))
+    f.update_layout(height=320, template="simple_white", xaxis_title="Debt (₹ crore)", yaxis_title="Firm value (₹ crore)",
+                    font=dict(size=14), legend=dict(orientation="h", y=1.18), margin=dict(t=40, b=40), yaxis_range=[97, 122])
     return f
 
 
