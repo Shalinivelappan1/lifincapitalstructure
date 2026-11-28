@@ -468,7 +468,7 @@ def concepts_tab():
 def stepper(key, steps):
     n = st.session_state.get(key, 0)
     for i in range(min(n, len(steps))):
-        st.markdown(f"**Step {i + 1}.** {steps[i]}")
+        sticky(f"<b>Step {i + 1}.</b> {steps[i]}", ["blue", "grn", "pink", "yel"][i % 4])
     c1, c2, c3 = st.columns([1, 1, 4])
     if n < len(steps):
         if c1.button("Show next step", key=key + "_n"):
@@ -488,14 +488,18 @@ def checker(key, label, correct, tol, unit="%"):
             st.error("Not yet. Try again, or reveal the steps below.")
 
 
+def sticky_md(text, color="yel"):
+    sticky(text.replace("\n\n", "<br><br>"), color, big=True)
+
+
 def practice_tab():
-    st.subheader("Practice problems")
-    st.markdown("Try each one first. Type your answer to check it, then reveal the solution **one step at a time**.")
+    st.markdown("<div class='pin-title'>📌 Practice problems</div>", unsafe_allow_html=True)
+    sticky("✏️ Try each one first. Type your answer to check it, then reveal the solution <b>one step at a time</b>.", "org")
     probs = st.tabs(["1 · MM no tax", "2 · MM with tax", "3 · Beta", "4 · Tax shield", "5 · Trade-off",
                      "6 · Optimal WACC", "7 · EBIT–EPS", "🎲 New problem", "✅ Quick quiz"])
 
     with probs[0]:
-        st.markdown("**Two firms, same business.** Each earns EBIT of ₹100 crore a year forever. No taxes. "
+        sticky_md("**Two firms, same business.** Each earns EBIT of ₹100 crore a year forever. No taxes. "
                     "Firm U has no debt and Ku = 10%. Firm L has ₹400 crore of debt at 6%.\n\n"
                     "(a) Value of each firm? (b) Firm L's cost of equity? (c) Firm L's WACC?")
         checker("p1", "Your answer to (b), Firm L's Ke (%)", 12.67, 0.05)
@@ -508,7 +512,7 @@ def practice_tab():
         ])
 
     with probs[1]:
-        st.markdown("**Add taxes.** Same business: EBIT ₹100 crore forever, Ku = 10%, now with tax at 25%. "
+        sticky_md("**Add taxes.** Same business: EBIT ₹100 crore forever, Ku = 10%, now with tax at 25%. "
                     "Firm L has ₹300 crore of permanent debt at 6%.\n\n"
                     "(a) V(unlevered)? (b) V(levered) and L's equity? (c) L's Ke? (d) L's WACC?")
         checker("p2", "Your answer to (d), WACC (%)", 9.09, 0.05)
@@ -521,7 +525,7 @@ def practice_tab():
         ])
 
     with probs[2]:
-        st.markdown("**Borrowing a beta.** A listed competitor has an equity beta of 1.50 and D/E of 0.8. Tax 25%. "
+        sticky_md("**Borrowing a beta.** A listed competitor has an equity beta of 1.50 and D/E of 0.8. Tax 25%. "
                     "Your firm plans D/E of 0.5. Rf = 7%, MRP = 6%.\n\n(a) Asset beta? (b) Your equity beta? (c) Your Ke?")
         checker("p3", "Your answer to (c), Ke (%)", 14.73, 0.05)
         stepper("s3", [
@@ -532,7 +536,7 @@ def practice_tab():
         ])
 
     with probs[3]:
-        st.markdown("**Value of the tax shield.** A company borrows ₹500 crore at 9%. Tax 25%.\n\n"
+        sticky_md("**Value of the tax shield.** A company borrows ₹500 crore at 9%. Tax 25%.\n\n"
                     "(a) Annual tax saving? (b) PV if the debt is permanent? (c) PV if it's repaid after 5 years (discount at 9%)?")
         checker("p4", "Your answer to (b), PV (₹ crore)", 125.0, 0.5, " crore")
         stepper("s4", [
@@ -543,7 +547,7 @@ def practice_tab():
         ])
 
     with probs[4]:
-        st.markdown("**Trade-off.** An all-equity firm is worth ₹200 crore. Tax 25% (permanent debt, so PV tax shield = t × D).")
+        sticky_md("**Trade-off.** An all-equity firm is worth ₹200 crore. Tax 25% (permanent debt, so PV tax shield = t × D).")
         st.dataframe(pd.DataFrame({"Debt (₹ cr)": [0, 40, 80, 120, 160], "PV distress costs (₹ cr)": [0, 1, 5, 14, 30]}),
                      hide_index=True)
         st.markdown("Which debt level maximises firm value?")
@@ -563,7 +567,7 @@ def practice_tab():
             w_ = w / 100; de = w_ / (1 - w_); be = ba_ * (1 + (1 - t_) * de); ke = rf_ + be * mrp_
             rows.append((w, r_, de, be, ke, kd, kd * (1 - t_), (1 - w_) * ke + w_ * kd * (1 - t_)))
         best = min(rows, key=lambda x: x[7])
-        st.markdown(f"**Find the optimal mix.** Asset beta {ba_}, Rf {rf_}%, MRP {mrp_}%, tax 25%. "
+        sticky_md(f"**Find the optimal mix.** Asset beta {ba_}, Rf {rf_}%, MRP {mrp_}%, tax 25%. "
                     "Expected rating and pre-tax Kd at each debt level:")
         st.dataframe(pd.DataFrame({"D/V": [f"{r[0]}%" for r in rows], "Rating": [r[1] for r in rows],
                                    "Kd pre-tax": [f"{r[5]:.1f}%" for r in rows]}), hide_index=True)
@@ -578,7 +582,7 @@ def practice_tab():
         ])
 
     with probs[6]:
-        st.markdown("**EBIT–EPS.** A company with 20 crore shares and no debt needs ₹200 crore. "
+        sticky_md("**EBIT–EPS.** A company with 20 crore shares and no debt needs ₹200 crore. "
                     "Plan A: issue 10 crore shares at ₹20. Plan B: borrow ₹200 crore at 10%. Tax 25%.\n\n"
                     "(a) At what EBIT are the two plans' EPS equal? (b) EPS under each plan if EBIT is ₹100 crore?")
         checker("p7", "Your answer to (a), indifference EBIT (₹ crore)", 60, 0.5, " crore")
@@ -590,7 +594,7 @@ def practice_tab():
         ])
 
     with probs[7]:
-        st.markdown("**A fresh MM-with-tax problem every time.** Answer, check, then reveal the steps.")
+        sticky_md("**A fresh MM-with-tax problem every time.** Answer, check, then reveal the steps.")
         new = st.button("🎲 New problem")
         if new or "rnd" not in st.session_state:
             rng = np.random.default_rng()
@@ -603,7 +607,7 @@ def practice_tab():
         ke = q["ku"] + (q["ku"] - q["kd"]) * (1 - q["t"] / 100) * q["de"]
         ev, dv = 1 / (1 + q["de"]), q["de"] / (1 + q["de"])
         wacc = ev * ke + dv * q["kd"] * (1 - q["t"] / 100)
-        st.markdown(f"Ku = **{q['ku']:.1f}%**, Kd = **{q['kd']:.1f}%**, D/E = **{q['de']}**, tax = **{q['t']:.0f}%**. "
+        sticky_md(f"Ku = **{q['ku']:.1f}%**, Kd = **{q['kd']:.1f}%**, D/E = **{q['de']}**, tax = **{q['t']:.0f}%**. "
                     "Find (a) Ke and (b) WACC.")
         c1, c2 = st.columns(2)
         with c1: checker("rk1", "(a) Ke (%)", ke, 0.05)
@@ -677,6 +681,7 @@ df, _ = frame(p, grid)
 
 # ------------------------------------------------------------------ header
 st.title("Capital Structure Optimiser")
+st.markdown(STICKY_CSS, unsafe_allow_html=True)
 st.markdown("Raise debt step by step, let **Ke** and **Kd** both respond, and find where **WACC stops falling**.")
 
 c = st.columns(5)
@@ -688,18 +693,17 @@ lab = ladder_rating(w_star, p["ladder"]) if model == "Rating ladder" else f"spre
 c[4].metric("Kd at optimum (pre-tax)", f"{opt['Kd']:.2f}%", lab, delta_color="off")
 
 if p["fixed_spread"]:
-    st.markdown(f"<div class='big-note'>With the spread held fixed, WACC falls all the way to the edge of the search "
-                f"({wmax:.0%} debt). This is Midland's debt dial: it counts the tax shield but not the rising cost of "
-                f"distress, so it says <b>borrow forever</b>. Switch the toggle off to see the optimum appear.</div>",
-                unsafe_allow_html=True)
+    sticky(f"📌 With the spread held fixed, WACC falls all the way to the edge of the search ({wmax:.0%} debt). "
+           f"This is Midland's debt dial: it counts the tax shield but not the rising cost of distress, so it says "
+           f"<b>borrow forever</b>. Switch the toggle off to see the optimum appear.", "org", big=True)
 elif w_star >= wmax - 1e-3:
-    st.markdown("<div class='big-note'>The optimum is at the edge of the search range: the tax benefit still beats the "
-                "credit cost. Make the spread steeper or widen the search range.</div>", unsafe_allow_html=True)
+    sticky("📌 The optimum is at the edge of the search range: the tax benefit still beats the credit cost. "
+           "Make the spread steeper or widen the search range.", "org", big=True)
 else:
     near = df[df["WACC"] <= opt["WACC"] + 0.10]
-    st.markdown(f"<div class='ok-note'>Lowest WACC at <b>{w_star:.1%}</b> debt ({opt['WACC']:.2f}%), found by {method}. "
-                f"The bottom is flat: anywhere from <b>{near['w'].min():.0%} to {near['w'].max():.0%}</b> is within 0.1 point, "
-                f"so set a target <b>range</b>, not a point.</div>", unsafe_allow_html=True)
+    sticky(f"📌 Lowest WACC at <b>{w_star:.1%}</b> debt ({opt['WACC']:.2f}%), found by {method}. "
+           f"The bottom is flat: anywhere from <b>{near['w'].min():.0%} to {near['w'].max():.0%}</b> is within 0.1 point, "
+           f"so set a target <b>range</b>, not a point.", "grn", big=True)
 
 tabs = st.tabs(["📘 Learn the concepts", "📉 Find the minimum", "⚖️ Why: the trade-off", "📋 Table", "🔁 Sensitivity", "📐 The maths", "✏️ Practice problems", "🎓 Classroom"])
 
@@ -720,14 +724,16 @@ with tabs[1]:
     fig.update_layout(height=520, xaxis_title="Debt ratio, D/V (%)", yaxis_title="Cost (%)", template="simple_white",
                       legend=dict(orientation="h", y=1.08), font=dict(size=15), margin=dict(t=40))
     st.plotly_chart(fig, width="stretch")
-    st.caption("Ke rises because debt makes the owners' share riskier (relevered beta). Kd rises because the rating falls. "
-               "WACC first falls (the tax shield wins), then rises (credit costs win).")
+    n1, n2, n3 = st.columns(3)
+    with n1: sticky("🟠 <b>Ke rises</b> because debt makes the owners' share riskier: βE goes up.", "org")
+    with n2: sticky("🔵 <b>Kd rises</b> because the rating falls and lenders charge a wider spread.", "blue")
+    with n3: sticky("⭐ <b>WACC first falls</b> (the tax shield wins), <b>then rises</b> (credit costs win). The star is the bottom.", "yel")
 
 # ------------------------------------------------------------------ tab 2
 with tabs[2]:
     l, r = st.columns(2)
     with l:
-        st.subheader("Benefit vs cost, in WACC points")
+        st.markdown("<div class='pin-title'>📌 Benefit vs cost, in WACC points</div>", unsafe_allow_html=True)
         f2 = go.Figure()
         f2.add_trace(go.Scatter(x=df.w * 100, y=df["Tax benefit"], name="Tax benefit  t × Ku × (D/V)", line=dict(color=GRN, width=4)))
         f2.add_trace(go.Scatter(x=df.w * 100, y=df["Credit cost"], name="Credit cost  (1 − t) × (D/V) × spread", line=dict(color=RED, width=4)))
@@ -738,7 +744,7 @@ with tabs[2]:
                          legend=dict(orientation="h", y=1.15), font=dict(size=14))
         st.plotly_chart(f2, width="stretch")
     with r:
-        st.subheader("Marginal benefit = marginal cost")
+        st.markdown("<div class='pin-title'>📌 Marginal benefit = marginal cost</div>", unsafe_allow_html=True)
         g = df.w.to_numpy()
         mb = np.full_like(g, t * Ku)
         mc = np.gradient(df["Credit cost"].to_numpy(), g)
@@ -751,9 +757,10 @@ with tabs[2]:
                          legend=dict(orientation="h", y=1.15), font=dict(size=14),
                          yaxis_range=[0, max(3 * t * Ku, 1)])
         st.plotly_chart(f3, width="stretch")
-    st.markdown("**Keep borrowing until the tax saving on one more rupee of debt equals the extra after-tax credit cost it brings** "
-                "(the higher spread on that rupee, plus the higher spread now charged on all existing debt). "
-                "That's the trade-off theory as a first-order condition.")
+    a1, a2 = st.columns(2)
+    with a1: sticky("Keep borrowing until the <b>tax saving on one more rupee of debt</b> equals the <b>extra after-tax credit cost</b> it brings.", "yel", big=True)
+    with a2: sticky("The extra credit cost has two parts: the higher spread on that new rupee, <b>plus</b> the higher spread now charged on all the existing debt. "
+                    "That's the trade-off theory as one equation.", "pink")
 
 # ------------------------------------------------------------------ tab 3
 with tabs[3]:
@@ -768,24 +775,24 @@ with tabs[3]:
         "Ke (%)": tb.Ke.round(2), "Kd pre-tax (%)": tb.Kd.round(2),
         "Kd after tax (%)": tb["Kd after tax"].round(2), "WACC (%)": tb.WACC.round(2)})
     best = int(tb.WACC.idxmin())
-    st.dataframe(out.style.apply(lambda r: ["background-color:#E6F4EC; font-weight:bold" if r.name == best else "" for _ in r], axis=1),
+    st.dataframe(out.style.format(precision=2).apply(lambda r: ["background-color:#E6F4EC; font-weight:bold" if r.name == best else "" for _ in r], axis=1),
                  hide_index=True, width="stretch")
     st.download_button("Download table (CSV)", out.to_csv(index=False).encode(), "wacc_table.csv", "text/csv")
-    with st.expander("Check one row by hand"):
-        rr = tb.iloc[best]
-        st.markdown(f"""
+    rr = tb.iloc[best]
+    st.markdown("<div class='pin-title'>📌 Check the best row by hand</div>", unsafe_allow_html=True)
+    sticky("<br>".join(f"""
 - D/E = (D/V) ÷ (E/V) = {rr.w:.2f} ÷ {1 - rr.w:.2f} = **{rr['D/E']:.3f}**
 - βE = βA × [1 + (1 − t) × D/E] = {ba:.2f} × [1 + (1 − {t:.2f}) × {rr['D/E']:.3f}] = **{rr['Equity beta']:.3f}**
 - Ke = Rf + βE × MRP = {rf:.2f}% + {rr['Equity beta']:.3f} × {mrp:.2f}% = **{rr.Ke:.2f}%**
 - Kd × (1 − t) = {rr.Kd:.2f}% × (1 − {t:.2f}) = **{rr['Kd after tax']:.2f}%**
-- WACC = (E/V) × Ke + (D/V) × Kd × (1 − t) = {1 - rr.w:.2f} × {rr.Ke:.2f}% + {rr.w:.2f} × {rr['Kd after tax']:.2f}% = **{rr.WACC:.2f}%**""")
+- WACC = (E/V) × Ke + (D/V) × Kd × (1 − t) = {1 - rr.w:.2f} × {rr.Ke:.2f}% + {rr.w:.2f} × {rr['Kd after tax']:.2f}% = **{rr.WACC:.2f}%**""".strip().split("\n")), "blue")
 
 # ------------------------------------------------------------------ tab 4
 with tabs[4]:
-    st.markdown("How does the optimum move when one input changes? Everything else stays at the sidebar values.")
+    sticky("🔁 How does the optimum move when <b>one</b> input changes? Everything else stays at the sidebar values.", "yel")
     which = st.radio("Vary", ["Tax rate", "Asset beta", "Spread steepness (b)"], horizontal=True)
     if which == "Spread steepness (b)" and model != "Smooth curve":
-        st.info("Steepness applies to the smooth curve. Switch the spread model in the sidebar.")
+        sticky("Steepness applies to the smooth curve. Switch the spread model in the sidebar.", "blue")
     else:
         if which == "Tax rate":
             xs = np.arange(0, 0.451, 0.025); key = "t"; lab_x = "Tax rate (%)"; scale = 100
@@ -807,39 +814,45 @@ with tabs[4]:
                              "In practice riskier businesses also face steeper spreads (change b too), which pulls the optimum down: "
                              "that's why volatile firms borrow less.",
                "Spread steepness (b)": "Steeper spreads (lenders more nervous: volatile cash flows, intangible assets) → **less debt**."}[which]
-        st.markdown(msg)
+        sticky("💡 " + msg, "pink", big=True)
         st.dataframe(rs.round(2), hide_index=True, width="stretch")
 
 # ------------------------------------------------------------------ tab 5
 with tabs[5]:
-    st.markdown("**The problem.** Choose the debt ratio D/V to minimise")
+    sticky("<b>The problem.</b> Choose the debt ratio D/V that makes WACC as small as possible.", "yel", big=True)
     st.latex(r"\text{WACC} = (\text{E/V}) \times \text{Ke} + (\text{D/V}) \times \text{Kd} \times (1 - t)")
-    st.markdown("with the two links")
+    m1, m2 = st.columns(2)
+    with m1: sticky("🟠 <b>Ke rises with debt</b> through the relevered beta.", "org")
+    with m2: sticky("🔵 <b>Kd rises with debt</b> because the spread widens as the rating falls.", "blue")
     st.latex(r"\text{Ke} = \text{Rf} + \beta\text{E} \times \text{MRP}, \quad \beta\text{E} = \beta\text{A} \times [1 + (1 - t) \times \text{D/E}] \qquad \text{Kd} = \text{Rf} + \text{spread}")
-    st.markdown("Both Ke and Kd rise as D/V rises: Ke through βE, Kd because the spread widens as the rating falls.")
-    st.markdown("**Simplify.** Substitute Ke and Kd into WACC. The E/V cancels against the D/E inside βE. With Ku = Rf + βA × MRP (the cost of capital with no debt):")
+    sticky("<b>Simplify.</b> Put Ke and Kd into WACC. (E/V) × D/E = D/V, so the E/V cancels. "
+           "Write Ku = Rf + βA × MRP, the cost of capital with no debt:", "grn", big=True)
     st.latex(r"\text{WACC} = \text{Ku} \;-\; t \times \text{Ku} \times (\text{D/V}) \;+\; (1 - t) \times (\text{D/V}) \times \text{spread}")
-    st.markdown("- **Ku**: the no-debt cost of capital (MM).\n- **− t × Ku × (D/V)**: the tax benefit, straight-line in debt.\n"
-                "- **+ (1 − t) × (D/V) × spread**: the credit cost, rising faster and faster as the rating falls.")
-    st.markdown("**Optimum.** Set the derivative to zero:")
+    r1, r2, r3 = st.columns(3)
+    with r1: sticky("<b>Ku</b><br>the no-debt cost of capital: the MM starting point.", "yel")
+    with r2: sticky("<b>− t × Ku × (D/V)</b><br>the tax benefit: grows in a straight line with debt.", "grn")
+    with r3: sticky("<b>+ (1 − t) × (D/V) × spread</b><br>the credit cost: grows faster and faster as the rating falls.", "pink")
+    sticky("<b>Optimum.</b> Where the slope of WACC is zero: marginal tax saving = marginal after-tax credit cost.", "org", big=True)
     st.latex(r"t \times \text{Ku} = (1 - t) \times [\text{spread} + (\text{D/V}) \times \text{change in spread}]")
-    st.markdown("Marginal tax saving = marginal after-tax credit cost. With t = 0 the left side is zero: no optimum, MM holds.")
-    st.markdown("**Limits of the model.** It treats the rising spread as the only cost of distress (it leaves out lost customers, "
-                "suppliers and staff), assumes a debt beta of zero when relevering, and is only as good as the spread curve. "
-                "Read the answer as a range.")
+    o1, o2 = st.columns(2)
+    with o1: sticky("With <b>t = 0</b> the left side is zero: debt only adds cost, so there's no optimum. MM holds.", "blue")
+    with o2: sticky("⚠️ The model treats the rising spread as the only distress cost (no lost customers, suppliers or staff), "
+                    "assumes a debt beta of zero when relevering, and is only as good as the spread curve. Read the answer as a range.", "pink")
 
 # ------------------------------------------------------------------ tab 6
 with tabs[7]:
-    st.markdown("""
-**Try these in class**
-1. Set the tax rate to **0%**. Where is the optimum? *(No debt: MM without taxes. Debt only adds cost.)*
-2. Turn on **Hold the spread fixed**. What happens? *(WACC falls forever: Midland's debt dial.)*
-3. Pick **Stable utility**, then **Volatile tech**. Who should borrow more, and why? *(The utility: lenders charge it less as it borrows.)*
-4. On the **Rating ladder**, make BBB cheaper by 1 point. Does the optimum move? *(Often it jumps a whole band: step functions give lumpy answers.)*
-5. How much WACC do you lose at **20%** debt instead of the optimum? *(Very little: the bottom is flat.)*
-
-**The one line to remember:** *Raise debt step by step, let Ke and Kd both respond, and stop where WACC stops falling.*
-""")
+    st.markdown("<div class='pin-title'>📌 Try these in class</div>", unsafe_allow_html=True)
+    CQ = [("Set the tax rate to <b>0%</b>. Where is the optimum?", "No debt. Without taxes, debt only adds cost: MM."),
+          ("Turn on <b>Hold the spread fixed</b>. What happens?", "WACC falls forever: Midland's debt dial."),
+          ("Pick <b>Stable utility</b>, then <b>Volatile tech</b>. Who should borrow more, and why?", "The utility: lenders charge it less as it borrows."),
+          ("On the <b>Rating ladder</b>, make BBB cheaper by 1 point. Does the optimum move?", "Often it jumps a whole band: step functions give lumpy answers."),
+          ("How much WACC do you lose at <b>20%</b> debt instead of the optimum?", "Very little: the bottom is flat.")]
+    cols_ = st.columns(2)
+    for i, (q_, a_) in enumerate(CQ):
+        with cols_[i % 2]:
+            sticky(f"<b>{i + 1}.</b> {q_}<details style='margin-top:6px'><summary style='cursor:pointer'>show answer</summary>{a_}</details>",
+                   ["yel", "pink", "grn", "blue", "org"][i])
+    sticky("Raise debt step by step, let <b>Ke</b> and <b>Kd</b> both respond, and stop where <b>WACC stops falling</b>.", "org", big=True)
 
 # ------------------------------------------------------------------ practice tab
 with tabs[6]:
