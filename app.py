@@ -431,6 +431,55 @@ def concept_visual(i):
         st.plotly_chart(fig_u(), width="stretch", key="f_u")
 
 
+
+def _arrow_row(items):
+    cols_ = st.columns(len(items))
+    for k, (txt, col) in enumerate(items):
+        with cols_[k]:
+            sticky(txt + ("" if k == len(items) - 1 else " <span style='float:right;font-size:1.6rem'>➜</span>"), col)
+
+
+def mm2_explainer():
+    st.markdown("<div class='pin-title'>📌 Why WACC stays at Ku (no tax): four small steps</div>", unsafe_allow_html=True)
+    _arrow_row([
+        ("<b>Step 1.</b> Start with WACC:<br>(E/V) × Ke + (D/V) × Kd", "yel"),
+        ("<b>Step 2.</b> Put in MM II:<br>Ke = Ku + (Ku − Kd) × D/E", "pink"),
+        ("<b>Step 3.</b> (E/V) × (D/E) = D/V, so the extra bit of Ke becomes<br>(D/V) × (Ku − Kd)", "blue"),
+        ("<b>Step 4.</b> The (D/V) × Kd pieces cancel:<br>(E/V + D/V) × Ku = <b>Ku</b>", "grn"),
+    ])
+    de = float(st.session_state.get("v_mm2", 1.0))
+    ev, dv = 1 / (1 + de), de / (1 + de); ke = 20 + 10 * de
+    c1, c2 = st.columns([1.3, 1])
+    with c1:
+        sticky(f"🪙 <b>Check with the coin game</b> (Ku 20%, Kd 10%, D/E = {de:.2f} from the slider above):<br>"
+               f"Ke = 20% + (20% − 10%) × {de:.2f} = <b>{ke:.1f}%</b><br>"
+               f"E/V = {ev:.3f}, D/V = {dv:.3f}<br>"
+               f"WACC = {ev:.3f} × {ke:.1f}% + {dv:.3f} × 10% = <b>{ev * ke + dv * 10:.1f}%</b> = Ku<br>"
+               "Move the slider: WACC stays 20% at every D/E.", "org", big=True)
+    with c2:
+        sticky("🍕 In words: the cheaper debt is <b>exactly cancelled</b> by the dearer equity. "
+               "Same pizza, different slices.", "pink", big=True)
+        sticky("⚠️ This is only without tax. Add tax and WACC falls below Ku: see concept 5.", "blue")
+
+
+def tax_explainer():
+    st.markdown("<div class='pin-title'>📌 Add tax: WACC drops below Ku</div>", unsafe_allow_html=True)
+    sticky("Example: Ku = 12%, Kd = 8%, D/E = 0.5 (so E/V = ⅔ and D/V = ⅓), tax 25%.", "yel", big=True)
+    _arrow_row([
+        ("<b>Ke with tax</b><br>12% + (12% − 8%) × (1 − 0.25) × 0.5<br>= 12% + 1.5% = <b>13.5%</b>", "pink"),
+        ("<b>Kd after tax</b><br>8% × (1 − 0.25) = <b>6%</b>", "blue"),
+        ("<b>WACC</b><br>⅔ × 13.5% + ⅓ × 6%<br>= 9% + 2% = <b>11%</b>", "grn"),
+    ])
+    c1, c2 = st.columns(2)
+    with c1:
+        sticky("Without tax the same firm's WACC would be <b>12% = Ku</b>. With tax it's <b>11%</b>. "
+               "The 1-point drop is the tax shield at work.", "org", big=True)
+    with c2:
+        sticky("🧾 Two different numbers come from the same interest:<br>"
+               "• tax <b>saved</b> = interest × t (the tax shield)<br>"
+               "• interest's <b>real cost</b> = interest × (1 − t), which is why WACC uses Kd × (1 − t)", "yel")
+
+
 def concepts_tab():
     st.markdown(STICKY_CSS, unsafe_allow_html=True)
     st.markdown("<div class='pin-title'>📌 Capital structure on one pin board</div>", unsafe_allow_html=True)
@@ -449,6 +498,10 @@ def concepts_tab():
                 sticky("⚠️ " + c["trap"], "blue")
             for L in c["latex"]:
                 st.latex(L)
+            if i == 2:
+                mm2_explainer()
+            elif i == 4:
+                tax_explainer()
     st.markdown("<div class='pin-title'>📌 Formula cheat sheet</div>", unsafe_allow_html=True)
     st.markdown("""
 | Idea | Formula |
