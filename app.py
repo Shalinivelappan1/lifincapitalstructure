@@ -126,8 +126,10 @@ CONCEPTS = [
          trap="MM doesn't say capital structure never matters. It says it matters only because of taxes, distress costs, "
               "information and incentives."),
     dict(t="3 · Modigliani–Miller II: cheap debt makes equity dearer",
-         plain="As debt rises, owners carry more risk, so **their required return rises in a straight line**. That exactly cancels "
-               "the cheaper debt, so **WACC stays the same** (without taxes).",
+         plain="First, meet **Ku**: the return investors would want from the business **if it had no debt at all** "
+               "(the unlevered cost of capital, Ku = Rf + βA × MRP). In the coin game it's Shanti's 20%. "
+               "As debt rises, owners carry more risk, so **their required return Ke rises in a straight line above Ku**. That exactly cancels "
+               "the cheaper debt, so **WACC stays at Ku** (without taxes).",
          latex=[r"\text{Ke} = \text{Ku} + (\text{Ku} - \text{Kd}) \times \text{D/E}",
                 r"\text{WACC} = (\text{E/V}) \times \text{Ke} + (\text{D/V}) \times \text{Kd} = \text{Ku} \quad (\text{no tax})"],
          analogy="**See-saw:** debt pushes Ke up on one side; the pivot (WACC) stays put. **Coin game:** Lata earns 30% = 20% + "
@@ -443,6 +445,7 @@ def _arrow_row(items):
 
 def mm2_explainer():
     st.markdown("<div class='pin-title'>📌 Why WACC stays at Ku (no tax): four small steps</div>", unsafe_allow_html=True)
+    st.caption("Ku = the cost of capital with no debt (Shanti's 20% in the coin game).")
     _arrow_row([
         ("<b>Step 1.</b> Start with WACC:<br>(E/V) × Ke + (D/V) × Kd", "yel"),
         ("<b>Step 2.</b> Put in MM II:<br>Ke = Ku + (Ku − Kd) × D/E", "pink"),
@@ -488,6 +491,20 @@ def concepts_tab():
     st.markdown("Nine ideas. Each has a picture, the idea on a sticky note, and the formula. Work through them in order, "
                 "then try the **Practice problems** tab.")
     sticky("Debt changes <b>who</b> gets the coins. Taxes <b>add</b> a coin. Distress <b>takes one away</b>.", "org", big=True)
+    with st.expander("🔤 The symbols on this board (open me first)", expanded=False):
+        G = [("Ku", "Cost of capital <b>with no debt</b> (unlevered). What investors want from the business itself. "
+                    "Ku = Rf + βA × MRP. Coin game: Shanti's 20%.", "yel"),
+             ("Ke", "Cost of <b>equity</b>: what owners want. Rises above Ku as debt rises. Coin game: Lata's 30%.", "org"),
+             ("Kd", "Cost of <b>debt</b>: what lenders charge. After tax: Kd × (1 − t). Coin game: Byaaj Bhai's 10%.", "blue"),
+             ("WACC", "(E/V) × Ke + (D/V) × Kd × (1 − t): the blended cost of all the money. Equals Ku without tax.", "grn"),
+             ("D/E, D/V, E/V", "Debt ÷ equity; debt ÷ total value; equity ÷ total value. D/E = 1 means D/V = E/V = 50%.", "pink"),
+             ("βA, βE", "Asset (unlevered) beta = business risk. Equity (levered) beta = business + debt risk.", "yel"),
+             ("Rf, MRP, t", "Risk-free rate; market risk premium; tax rate.", "blue"),
+             ("V(unlevered), V(levered)", "Firm value without debt and with debt. With tax: V(levered) = V(unlevered) + t × D.", "org")]
+        gc = st.columns(2)
+        for k, (sym, txt, col) in enumerate(G):
+            with gc[k % 2]:
+                sticky(f"<b style='font-size:1.4rem'>{sym}</b><br>{txt}", col)
     for i, c in enumerate(CONCEPTS):
         with st.expander(c["t"], expanded=(i == 0)):
             sticky(c["plain"], "yel", big=True)
@@ -847,7 +864,7 @@ def practice_tab():
 
     with probs[0]:
         sticky_md("**Two firms, same business.** Each earns EBIT of ₹100 crore a year forever. No taxes. "
-                    "Firm U has no debt and Ku = 10%. Firm L has ₹400 crore of debt at 6%.\n\n"
+                    "Firm U has no debt, so its cost of capital is Ku = 10% (Ku = cost of capital with no debt). Firm L has ₹400 crore of debt at 6%.\n\n"
                     "(a) Value of each firm? (b) Firm L's cost of equity? (c) Firm L's WACC?")
         checker("p1", "Your answer to (b), Firm L's Ke (%)", 12.67, 0.05)
         stepper("s1", [
@@ -943,6 +960,7 @@ def practice_tab():
     with probs[7]:
         sticky_md("**A fresh MM-with-tax problem every time.** Answer, check, then reveal the steps.")
         new = st.button("🎲 New problem")
+        st.caption("Ku = cost of capital with no debt · Kd = cost of debt · Ke = cost of equity")
         if new or "rnd" not in st.session_state:
             rng = np.random.default_rng()
             ku = float(rng.choice(np.arange(10, 16.5, 0.5))); kd = float(rng.choice(np.arange(5, ku - 2 + 0.01, 0.5)))
@@ -1051,7 +1069,7 @@ with tabs[3]:
     c = st.columns(5)
     c[0].metric("Optimal debt ratio (D/V)", f"{w_star:.1%}")
     c[1].metric("Minimum WACC", f"{opt['WACC']:.2f}%", f"{opt['WACC'] - Ku:+.2f} pts vs no debt", delta_color="inverse")
-    c[2].metric("WACC with no debt (Ku)", f"{Ku:.2f}%")
+    c[2].metric("WACC with no debt (Ku)", f"{Ku:.2f}%", help="Ku = Rf + βA × MRP: the cost of capital if the firm had no debt at all.")
     c[3].metric("Ke at optimum", f"{opt['Ke']:.2f}%", f"equity beta {opt['Equity beta']:.2f}", delta_color="off")
     lab = ladder_rating(w_star, p["ladder"]) if model == "Rating ladder" else f"spread {opt['Spread']:.2f}%"
     c[4].metric("Kd at optimum (pre-tax)", f"{opt['Kd']:.2f}%", lab, delta_color="off")
