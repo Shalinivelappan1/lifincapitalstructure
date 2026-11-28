@@ -1,5 +1,5 @@
 """
-Capital Structure Optimiser
+Capital Structure · Dr. Shalini Velappan, IIM Tiruchirappalli
 Find the debt ratio that minimises WACC.
 
 WACC = (E/V) × Ke + (D/V) × Kd × (1 − t)
@@ -14,7 +14,7 @@ from scipy.optimize import brentq
 
 NAVY, ORG, GRN, RED, GREY = "#213F9A", "#B05C1A", "#1E7A45", "#B23A48", "#5B6075"
 
-st.set_page_config(page_title="Capital Structure Optimiser", page_icon="⚖️", layout="wide")
+st.set_page_config(page_title="Capital Structure", page_icon="⚖️", layout="wide")
 st.markdown(f"""
 <style>
 h1, h2, h3 {{ color: {NAVY}; }}
@@ -635,8 +635,12 @@ def coin_tab():
             sticky(f"🪙 Each year: Chill Chai's investors get 4 coins, Tension Tea's get 5 (Byaaj Bhai 2 + Lata 3). "
                    "Tax-a-lot Uncle took one coin less, because <b>interest is paid before tax</b>.", "yel", big=True)
         with c2:
-            sticky("🧾 <b>Tax shield</b> = interest × t = 2 × 50% = 1 coin a year. For permanent debt, PV = t × D. "
-                   "V(levered) = V(unlevered) + t × D.", "grn", big=True)
+            sticky("🧾 Interest 2 coins, tax 50%. Two different numbers come from it:<br>"
+                   "• <b>Tax saved (the tax shield)</b> = interest × t = 2 × 0.5 = <b>1 coin</b><br>"
+                   "• <b>What the interest really costs the shop</b> = interest × (1 − t) = 2 × 0.5 = <b>1 coin</b><br>"
+                   "At 50% tax they happen to be equal. At India's 25%: shield = 2 × 0.25 = 0.5 coin, "
+                   "after-tax cost = 2 × 0.75 = 1.5 coins. That's why WACC uses <b>Kd × (1 − t)</b>, "
+                   "and firm value adds <b>t × D</b>: V(levered) = V(unlevered) + t × D.", "grn", big=True)
         st.caption("50% tax is only so the coins divide evenly. India's corporate rate is about 25%.")
     else:
         lata = df_["Lata"]
@@ -968,30 +972,10 @@ grid = np.linspace(0, wmax, 401)
 df, _ = frame(p, grid)
 
 # ------------------------------------------------------------------ header
-st.title("Capital Structure Optimiser")
+st.title("Capital Structure")
+st.markdown("<div style='font-size:1.15rem;color:#B05C1A;font-weight:600;margin-top:-12px'>Dr. Shalini Velappan · IIM Tiruchirappalli</div>", unsafe_allow_html=True)
 st.markdown(STICKY_CSS, unsafe_allow_html=True)
-st.markdown("Raise debt step by step, let **Ke** and **Kd** both respond, and find where **WACC stops falling**.")
-
-c = st.columns(5)
-c[0].metric("Optimal debt ratio (D/V)", f"{w_star:.1%}")
-c[1].metric("Minimum WACC", f"{opt['WACC']:.2f}%", f"{opt['WACC'] - Ku:+.2f} pts vs no debt", delta_color="inverse")
-c[2].metric("WACC with no debt (Ku)", f"{Ku:.2f}%")
-c[3].metric("Ke at optimum", f"{opt['Ke']:.2f}%", f"equity beta {opt['Equity beta']:.2f}", delta_color="off")
-lab = ladder_rating(w_star, p["ladder"]) if model == "Rating ladder" else f"spread {opt['Spread']:.2f}%"
-c[4].metric("Kd at optimum (pre-tax)", f"{opt['Kd']:.2f}%", lab, delta_color="off")
-
-if p["fixed_spread"]:
-    sticky(f"📌 With the spread held fixed, WACC falls all the way to the edge of the search ({wmax:.0%} debt). "
-           f"This is Midland's debt dial: it counts the tax shield but not the rising cost of distress, so it says "
-           f"<b>borrow forever</b>. Switch the toggle off to see the optimum appear.", "org", big=True)
-elif w_star >= wmax - 1e-3:
-    sticky("📌 The optimum is at the edge of the search range: the tax benefit still beats the credit cost. "
-           "Make the spread steeper or widen the search range.", "org", big=True)
-else:
-    near = df[df["WACC"] <= opt["WACC"] + 0.10]
-    sticky(f"📌 Lowest WACC at <b>{w_star:.1%}</b> debt ({opt['WACC']:.2f}%), found by {method}. "
-           f"The bottom is flat: anywhere from <b>{near['w'].min():.0%} to {near['w'].max():.0%}</b> is within 0.1 point, "
-           f"so set a target <b>range</b>, not a point.", "grn", big=True)
+st.markdown("Concepts, the coin game, real companies, and a tool that finds the debt level where **WACC stops falling**.")
 
 tabs = st.tabs(["📘 Learn the concepts", "🪙 Coin game", "🏢 In real life", "📉 Find the minimum", "⚖️ Why: the trade-off", "📋 Table", "🔁 Sensitivity", "📐 The maths", "✏️ Practice problems", "🎓 Classroom"])
 
@@ -1009,6 +993,27 @@ with tabs[2]:
 
 # ------------------------------------------------------------------ tab 1
 with tabs[3]:
+    c = st.columns(5)
+    c[0].metric("Optimal debt ratio (D/V)", f"{w_star:.1%}")
+    c[1].metric("Minimum WACC", f"{opt['WACC']:.2f}%", f"{opt['WACC'] - Ku:+.2f} pts vs no debt", delta_color="inverse")
+    c[2].metric("WACC with no debt (Ku)", f"{Ku:.2f}%")
+    c[3].metric("Ke at optimum", f"{opt['Ke']:.2f}%", f"equity beta {opt['Equity beta']:.2f}", delta_color="off")
+    lab = ladder_rating(w_star, p["ladder"]) if model == "Rating ladder" else f"spread {opt['Spread']:.2f}%"
+    c[4].metric("Kd at optimum (pre-tax)", f"{opt['Kd']:.2f}%", lab, delta_color="off")
+
+    if p["fixed_spread"]:
+        sticky(f"📌 With the spread held fixed, WACC falls all the way to the edge of the search ({wmax:.0%} debt). "
+               f"This is Midland's debt dial: it counts the tax shield but not the rising cost of distress, so it says "
+               f"<b>borrow forever</b>. Switch the toggle off to see the optimum appear.", "org", big=True)
+    elif w_star >= wmax - 1e-3:
+        sticky("📌 The optimum is at the edge of the search range: the tax benefit still beats the credit cost. "
+               "Make the spread steeper or widen the search range.", "org", big=True)
+    else:
+        near = df[df["WACC"] <= opt["WACC"] + 0.10]
+        sticky(f"📌 Lowest WACC at <b>{w_star:.1%}</b> debt ({opt['WACC']:.2f}%), found by {method}. "
+               f"The bottom is flat: anywhere from <b>{near['w'].min():.0%} to {near['w'].max():.0%}</b> is within 0.1 point, "
+               f"so set a target <b>range</b>, not a point.", "grn", big=True)
+
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=df.w * 100, y=df.Ke, name="Ke (cost of equity)", line=dict(color=ORG, width=3)))
     fig.add_trace(go.Scatter(x=df.w * 100, y=df["Kd after tax"], name="Kd after tax", line=dict(color=GREY, width=3, dash="dot")))
@@ -1155,5 +1160,5 @@ with tabs[8]:
     practice_tab()
 
 st.divider()
-st.caption("Capital Structure Optimiser · Dr. Shalini Velappan, IIM Tiruchirappalli · Illustrative teaching tool: spreads and "
+st.caption("Capital Structure · Dr. Shalini Velappan, IIM Tiruchirappalli · Illustrative teaching tool: spreads and "
            "ratings are assumptions, not market data.")
