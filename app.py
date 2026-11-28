@@ -189,20 +189,267 @@ CONCEPTS = [
 ]
 
 
+# ------------------------------------------------------------------ visuals for the concepts tab
+import math as _m
+import re as _re
+
+STICKY_CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap');
+.sticky {font-family:'Patrick Hand','Comic Sans MS','Segoe Print',cursive; font-size:1.22rem; line-height:1.35;
+  color:#2b2b2b; padding:14px 18px 16px 18px; margin:10px 6px 16px 6px; border-radius:3px;
+  box-shadow:3px 5px 10px rgba(0,0,0,0.18); position:relative;}
+.sticky:before {content:''; position:absolute; top:-9px; left:50%; width:70px; height:18px; margin-left:-35px;
+  background:rgba(255,255,255,0.55); box-shadow:0 1px 2px rgba(0,0,0,0.12); transform:rotate(-2deg);}
+.s-yel {background:#FFF59D; transform:rotate(-1deg);}
+.s-pink {background:#F8BBD0; transform:rotate(1.2deg);}
+.s-blue {background:#BBDEFB; transform:rotate(-0.8deg);}
+.s-grn {background:#C8E6C9; transform:rotate(0.9deg);}
+.s-org {background:#FFE0B2; transform:rotate(-1.3deg);}
+.s-big {font-size:1.35rem;}
+.pin-title {font-family:'Patrick Hand',cursive; font-size:1.5rem; color:#213F9A; margin:4px 0 0 4px;}
+.vis {text-align:center; margin:6px 0 4px 0;}
+.vis svg {max-width:100%; height:auto;}
+</style>"""
+
+
+def sticky(text, color="yel", big=False):
+    text = _re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+    st.markdown(f"<div class='sticky s-{color}{' s-big' if big else ''}'>{text}</div>", unsafe_allow_html=True)
+
+
+def svg(s):
+    st.markdown(f"<div class='vis'>{s}</div>", unsafe_allow_html=True)
+
+
+def _sector(cx, cy, r, a0, a1, fill):
+    x0, y0 = cx + r * _m.cos(_m.radians(a0)), cy + r * _m.sin(_m.radians(a0))
+    x1, y1 = cx + r * _m.cos(_m.radians(a1)), cy + r * _m.sin(_m.radians(a1))
+    large = 1 if (a1 - a0) > 180 else 0
+    return (f"<path d='M{cx},{cy} L{x0:.1f},{y0:.1f} A{r},{r} 0 {large} 1 {x1:.1f},{y1:.1f} Z' fill='{fill}' "
+            f"stroke='#8D5524' stroke-width='3'/>")
+
+
+def _pizza(cx, cy, r, slices):
+    """slices: list of (degrees, fill)."""
+    out = [f"<circle cx='{cx}' cy='{cy}' r='{r + 10}' fill='#D9A05B' stroke='#8D5524' stroke-width='3'/>"]
+    a = -90
+    for deg, fill in slices:
+        out.append(_sector(cx, cy, r, a, a + deg, fill)); a += deg
+    for dx, dy in [(-40, -50), (35, -45), (-55, 15), (10, 5), (50, 35), (-15, 55), (-5, -85), (70, -10)]:
+        out.append(f"<circle cx='{cx + dx}' cy='{cy + dy}' r='9' fill='#C62828' opacity='0.85'/>")
+    return "".join(out)
+
+
+def vis_capital_structure():
+    def bar(x, label, d, sub):
+        h = 200; dh = h * d
+        return (f"<rect x='{x}' y='{60}' width='120' height='{h - dh}' rx='8' fill='#F4A259'/>"
+                f"<rect x='{x}' y='{60 + h - dh}' width='120' height='{dh}' rx='8' fill='#213F9A'/>"
+                f"<text x='{x + 60}' y='{60 + (h - dh) / 2 + 6}' text-anchor='middle' font-size='17' fill='#3a2a00' font-weight='bold'>Equity {1 - d:.0%}</text>"
+                + (f"<text x='{x + 60}' y='{60 + h - dh / 2 + 6}' text-anchor='middle' font-size='17' fill='white' font-weight='bold'>Debt {d:.0%}</text>" if d > 0.05 else "")
+                + f"<text x='{x + 60}' y='290' text-anchor='middle' font-size='18' font-weight='bold' fill='#213F9A'>{label}</text>"
+                f"<text x='{x + 60}' y='312' text-anchor='middle' font-size='14' fill='#5B6075'>{sub}</text>")
+    return (f"<svg viewBox='0 0 600 330' xmlns='http://www.w3.org/2000/svg' font-family='Arial'>"
+            f"<text x='300' y='32' text-anchor='middle' font-size='20' font-weight='bold' fill='#33384D'>Where each ₹100 came from</text>"
+            + bar(60, "IT services", 0.02, "almost no debt") + bar(240, "FMCG", 0.15, "a little debt") + bar(420, "Power utility", 0.55, "lots of debt")
+            + "</svg>")
+
+
+def vis_pizza():
+    EQ, DB = "#F9C74F", "#5DADE2"
+    left = _pizza(150, 165, 110, [(90, EQ)] * 4)
+    right = _pizza(450, 165, 110, [(90, EQ), (90, EQ), (36, EQ), (144, DB)])
+    return (f"<svg viewBox='0 0 600 360' xmlns='http://www.w3.org/2000/svg' font-family='Arial'>{left}{right}"
+            f"<text x='300' y='180' text-anchor='middle' font-size='54' font-weight='bold' fill='#1E7A45'>=</text>"
+            f"<text x='150' y='318' text-anchor='middle' font-size='18' font-weight='bold' fill='#33384D'>All owners</text>"
+            f"<text x='150' y='342' text-anchor='middle' font-size='16' fill='#5B6075'>₹1,000 cr</text>"
+            f"<text x='450' y='318' text-anchor='middle' font-size='18' font-weight='bold' fill='#33384D'>60% owners + 40% lenders</text>"
+            f"<text x='450' y='342' text-anchor='middle' font-size='16' fill='#5B6075'>still ₹1,000 cr</text>"
+            f"<rect x='395' y='8' width='16' height='16' fill='{EQ}' stroke='#8D5524'/><text x='416' y='22' font-size='14'>owners</text>"
+            f"<rect x='480' y='8' width='16' height='16' fill='{DB}' stroke='#8D5524'/><text x='501' y='22' font-size='14'>lenders</text>"
+            f"</svg>")
+
+
+def vis_seesaw(de):
+    ku, kd = 20, 10
+    ke = ku + (ku - kd) * de
+    tilt = min(18, 6 + de * 8)
+    return (f"<svg viewBox='0 0 600 300' xmlns='http://www.w3.org/2000/svg' font-family='Arial'>"
+            f"<polygon points='300,200 260,270 340,270' fill='#213F9A'/>"
+            f"<text x='300' y='292' text-anchor='middle' font-size='16' font-weight='bold' fill='#213F9A'>WACC stays {ku}%</text>"
+            f"<g transform='rotate({-tilt} 300 200)'>"
+            f"<rect x='70' y='190' width='460' height='16' rx='6' fill='#8D5524'/>"
+            f"<rect x='80' y='120' width='120' height='70' rx='10' fill='#5DADE2'/>"
+            f"<text x='140' y='150' text-anchor='middle' font-size='17' fill='white' font-weight='bold'>Debt</text>"
+            f"<text x='140' y='174' text-anchor='middle' font-size='17' fill='white'>Kd {kd}%</text>"
+            f"<rect x='400' y='120' width='120' height='70' rx='10' fill='#F4A259'/>"
+            f"<text x='460' y='150' text-anchor='middle' font-size='17' fill='#3a2a00' font-weight='bold'>Equity</text>"
+            f"<text x='460' y='174' text-anchor='middle' font-size='17' fill='#3a2a00'>Ke {ke:.0f}%</text></g>"
+            f"<text x='300' y='34' text-anchor='middle' font-size='18' font-weight='bold' fill='#33384D'>More cheap debt pushes Ke up; the pivot doesn't move</text>"
+            f"<text x='300' y='60' text-anchor='middle' font-size='16' fill='#5B6075'>Ku 20%, Kd 10%, D/E = {de:.2f}: Ke = 20% + 10% × {de:.2f} = {ke:.1f}%</text>"
+            f"</svg>")
+
+
+def vis_bowls(de, t=0.0):
+    ba = 1.0; be = ba * (1 + (1 - t) * de)
+    n_chilli = int(round(de * 8))
+    rng = np.random.default_rng(7)
+    dots = "".join(f"<circle cx='{430 + rng.uniform(-70, 70):.0f}' cy='{150 + rng.uniform(-14, 14):.0f}' r='6' fill='#C62828'/>"
+                   for _ in range(n_chilli))
+    dots += "".join(f"<circle cx='{430 + rng.uniform(-70, 70):.0f}' cy='{150 + rng.uniform(-14, 14):.0f}' r='3.5' fill='#3E2723'/>"
+                    for _ in range(n_chilli))
+
+    def bowl(cx, inner):
+        return (f"<ellipse cx='{cx}' cy='150' rx='100' ry='28' fill='{inner}' stroke='#8D5524' stroke-width='3'/>"
+                f"<path d='M{cx - 100},150 Q{cx - 95},245 {cx},245 Q{cx + 95},245 {cx + 100},150' fill='#E0E0E0' stroke='#8D5524' stroke-width='3'/>"
+                f"<ellipse cx='{cx}' cy='150' rx='100' ry='28' fill='{inner}' stroke='#8D5524' stroke-width='3'/>")
+    steam = "".join(f"<path d='M{x},110 q10,-15 0,-30 q-10,-15 0,-30' stroke='#B0BEC5' stroke-width='3' fill='none'/>" for x in (150, 175, 405, 430, 455))
+    return (f"<svg viewBox='0 0 600 310' xmlns='http://www.w3.org/2000/svg' font-family='Arial'>{steam}"
+            f"{bowl(170, '#F2C14E')}{bowl(430, '#E9A23B')}{dots}"
+            f"<text x='170' y='275' text-anchor='middle' font-size='18' font-weight='bold' fill='#33384D'>Plain dal = the business</text>"
+            f"<text x='170' y='298' text-anchor='middle' font-size='17' fill='#213F9A'>βA = {ba:.2f}</text>"
+            f"<text x='430' y='275' text-anchor='middle' font-size='18' font-weight='bold' fill='#33384D'>Dal + tadka = the owners' bowl</text>"
+            f"<text x='430' y='298' text-anchor='middle' font-size='17' fill='#C62828'>βE = {ba:.2f} × [1 + {1 - t:.2f} × {de:.2f}] = {be:.2f}</text>"
+            f"</svg>")
+
+
+def vis_tax_coins():
+    def coins(x0, y, items):
+        out, x = [], x0
+        for n, col, lab in items:
+            for i in range(n):
+                out.append(f"<circle cx='{x + i * 34}' cy='{y}' r='15' fill='{col}' stroke='#7a5c00' stroke-width='2'/>"
+                           f"<text x='{x + i * 34}' y='{y + 5}' text-anchor='middle' font-size='12' font-weight='bold' fill='#3a2a00'>₹1</text>")
+            out.append(f"<text x='{x + (n - 1) * 17}' y='{y + 38}' text-anchor='middle' font-size='14' fill='#33384D'>{lab}</text>")
+            x += n * 34 + 26
+        return "".join(out)
+    GOLD, GREY, BLUE = "#F9C74F", "#BDBDBD", "#90CAF9"
+    return (f"<svg viewBox='0 0 640 300' xmlns='http://www.w3.org/2000/svg' font-family='Arial'>"
+            f"<text x='20' y='34' font-size='18' font-weight='bold' fill='#213F9A'>Profit 8 coins · tax 50% (coin game, Round 2)</text>"
+            f"<text x='20' y='88' font-size='17' font-weight='bold' fill='#33384D'>No loan</text>"
+            + coins(150, 82, [(4, GREY, "taxman 4"), (4, GOLD, "owners 4")]) +
+            f"<text x='20' y='190' font-size='17' font-weight='bold' fill='#33384D'>With loan</text>"
+            + coins(150, 184, [(2, BLUE, "lender 2"), (3, GREY, "taxman 3"), (3, GOLD, "owner 3")]) +
+            f"<rect x='150' y='250' width='470' height='38' rx='8' fill='#E6F4EC' stroke='#1E7A45'/>"
+            f"<text x='385' y='275' text-anchor='middle' font-size='17' font-weight='bold' fill='#1E7A45'>Investors get 4 vs 5: the extra coin is the tax shield</text>"
+            f"</svg>")
+
+
+def vis_ladder():
+    steps = [("1", "Own profits", "cheapest, no questions", "#1E7A45"), ("2", "Borrow", "fixed cost, some signal", "#213F9A"),
+             ("3", "New shares", "last resort: 'why now?'", "#B23A48")]
+    out = []
+    for i, (n, t, s, c) in enumerate(steps):
+        x, y = 40 + i * 185, 220 - i * 70
+        out.append(f"<rect x='{x}' y='{y}' width='175' height='{60 + i * 70}' rx='10' fill='{c}' opacity='0.92'/>"
+                   f"<text x='{x + 87}' y='{y + 30}' text-anchor='middle' font-size='20' font-weight='bold' fill='white'>{n} · {t}</text>"
+                   f"<text x='{x + 87}' y='{y + 52}' text-anchor='middle' font-size='14' fill='white'>{s}</text>")
+    return (f"<svg viewBox='0 0 600 300' xmlns='http://www.w3.org/2000/svg' font-family='Arial'>"
+            f"<text x='300' y='40' text-anchor='middle' font-size='19' font-weight='bold' fill='#33384D'>The pecking order: climb only when you must</text>"
+            + "".join(out) + "</svg>")
+
+
+def fig_mm2():
+    de = np.linspace(0, 2, 41); ku, kd = 20, 10
+    f = go.Figure()
+    f.add_trace(go.Scatter(x=de, y=ku + (ku - kd) * de, name="Ke", line=dict(color=ORG, width=4)))
+    f.add_trace(go.Scatter(x=de, y=np.full_like(de, kd), name="Kd", line=dict(color="#5DADE2", width=4)))
+    f.add_trace(go.Scatter(x=de, y=np.full_like(de, ku), name="WACC", line=dict(color=NAVY, width=5)))
+    f.update_layout(height=300, template="simple_white", xaxis_title="D/E", yaxis_title="%", font=dict(size=14),
+                    legend=dict(orientation="h", y=1.15), margin=dict(t=30, b=40))
+    return f
+
+
+def fig_tradeoff():
+    d = np.linspace(0, 160, 161); ts = 0.25 * d; dc = 30 * (d / 160) ** 2.6
+    f = go.Figure()
+    f.add_trace(go.Scatter(x=d, y=200 + ts, name="With tax shield only", line=dict(color=GRN, width=3, dash="dash")))
+    f.add_trace(go.Scatter(x=d, y=200 + ts - dc, name="Tax shield − distress", line=dict(color=NAVY, width=5)))
+    i = int(np.argmax(200 + ts - dc))
+    f.add_trace(go.Scatter(x=[d[i]], y=[200 + ts[i] - dc[i]], mode="markers+text", marker=dict(size=16, color=RED, symbol="star"),
+                           text=[f"  best ≈ ₹{d[i]:.0f} cr"], textposition="top center", showlegend=False))
+    f.update_layout(height=300, template="simple_white", xaxis_title="Debt (₹ crore)", yaxis_title="Firm value (₹ crore)",
+                    font=dict(size=14), legend=dict(orientation="h", y=1.15), margin=dict(t=30, b=40))
+    return f
+
+
+def fig_ni_noi():
+    w = np.linspace(0, 0.8, 81); ku, kd = 20, 10
+    ni = (1 - w) * ku + w * kd
+    trad = ku - 12 * w + 22 * w ** 2
+    f = go.Figure()
+    f.add_trace(go.Scatter(x=w * 100, y=ni, name="NI: keeps falling", line=dict(color=RED, width=4)))
+    f.add_trace(go.Scatter(x=w * 100, y=np.full_like(w, ku), name="NOI / MM: flat", line=dict(color=NAVY, width=4)))
+    f.add_trace(go.Scatter(x=w * 100, y=trad, name="Traditional: U-shape", line=dict(color=GRN, width=4)))
+    f.update_layout(height=300, template="simple_white", xaxis_title="D/V (%)", yaxis_title="WACC (%)", font=dict(size=14),
+                    legend=dict(orientation="h", y=1.18), margin=dict(t=30, b=40))
+    return f
+
+
+def fig_u():
+    q = dict(rf=7.0, mrp=6.0, ba=1.0, t=0.25, model="Smooth curve", a=0.8, b=30.0, n=3.0, ladder=DEFAULT_LADDER, fixed_spread=False)
+    g = np.linspace(0, 0.7, 141); d, _ = frame(q, g)
+    i = int(d["WACC"].idxmin())
+    f = go.Figure()
+    f.add_trace(go.Scatter(x=g * 100, y=d["Ke"], name="Ke", line=dict(color=ORG, width=3)))
+    f.add_trace(go.Scatter(x=g * 100, y=d["Kd after tax"], name="Kd × (1 − t)", line=dict(color="#5DADE2", width=3)))
+    f.add_trace(go.Scatter(x=g * 100, y=d["WACC"], name="WACC", line=dict(color=NAVY, width=5)))
+    f.add_trace(go.Scatter(x=[g[i] * 100], y=[d["WACC"][i]], mode="markers+text", marker=dict(size=16, color=GRN, symbol="star"),
+                           text=[f"lowest ≈ {g[i]:.0%}"], textposition="bottom center", showlegend=False))
+    f.update_layout(height=300, template="simple_white", xaxis_title="D/V (%)", yaxis_title="%", font=dict(size=14),
+                    legend=dict(orientation="h", y=1.15), margin=dict(t=30, b=40), yaxis_range=[4, 22])
+    return f
+
+
+def concept_visual(i):
+    if i == 0:
+        svg(vis_capital_structure())
+    elif i == 1:
+        svg(vis_pizza())
+    elif i == 2:
+        de = st.slider("Move the debt: D/E", 0.0, 2.0, 1.0, 0.25, key="v_mm2")
+        svg(vis_seesaw(de))
+        st.plotly_chart(fig_mm2(), width="stretch", key="f_mm2")
+    elif i == 3:
+        de = st.slider("Add tadka (debt): D/E", 0.0, 2.0, 1.0, 0.25, key="v_beta")
+        svg(vis_bowls(de))
+    elif i == 4:
+        svg(vis_tax_coins())
+        D = st.slider("Permanent debt (₹ crore)", 0, 1000, 400, 50, key="v_tax")
+        k1, k2, k3 = st.columns(3)
+        k1.metric("Interest at 9%", f"₹{0.09 * D:,.0f} cr")
+        k2.metric("Tax saved a year (25%)", f"₹{0.25 * 0.09 * D:,.1f} cr")
+        k3.metric("PV of shield = t × D", f"₹{0.25 * D:,.0f} cr")
+    elif i == 5:
+        st.plotly_chart(fig_tradeoff(), width="stretch", key="f_to")
+    elif i == 6:
+        st.plotly_chart(fig_ni_noi(), width="stretch", key="f_ni")
+    elif i == 7:
+        svg(vis_ladder())
+    else:
+        st.plotly_chart(fig_u(), width="stretch", key="f_u")
+
+
 def concepts_tab():
-    st.subheader("Capital structure in plain words")
-    st.markdown("Nine ideas, each with the plain-words version, the formula, an analogy, an Indian example and the common mistake. "
-                "Work through them in order, then try the **Practice problems** tab.")
-    _box("<b>One line to remember:</b> debt changes who gets the coins, taxes add a coin, and distress takes one away.", "analogy")
+    st.markdown(STICKY_CSS, unsafe_allow_html=True)
+    st.markdown("<div class='pin-title'>📌 Capital structure on one pin board</div>", unsafe_allow_html=True)
+    st.markdown("Nine ideas. Each has a picture, the idea on a sticky note, and the formula. Work through them in order, "
+                "then try the **Practice problems** tab.")
+    sticky("Debt changes <b>who</b> gets the coins. Taxes <b>add</b> a coin. Distress <b>takes one away</b>.", "org", big=True)
     for i, c in enumerate(CONCEPTS):
         with st.expander(c["t"], expanded=(i == 0)):
-            st.markdown(c["plain"])
+            sticky(c["plain"], "yel", big=True)
+            left, right = st.columns([1.25, 1])
+            with left:
+                concept_visual(i)
+            with right:
+                sticky(c["analogy"], "pink")
+                sticky("🇮🇳 " + c["india"], "grn")
+                sticky("⚠️ " + c["trap"], "blue")
             for L in c["latex"]:
                 st.latex(L)
-            _box("🏠 " + c["analogy"], "analogy")
-            _box("🇮🇳 " + c["india"], "india")
-            _box("⚠️ <b>Common mistake:</b> " + c["trap"], "trap")
-    st.markdown("#### Formula cheat sheet")
+    st.markdown("<div class='pin-title'>📌 Formula cheat sheet</div>", unsafe_allow_html=True)
     st.markdown("""
 | Idea | Formula |
 |---|---|
