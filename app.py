@@ -464,6 +464,294 @@ def concepts_tab():
 """)
 
 
+# ------------------------------------------------------------------ coin game tab
+COIN_COL = {"owner": "#F9C74F", "lender": "#90CAF9", "tax": "#BDBDBD", "lawyer": "#EF9A9A"}
+ROUNDS = {
+    "Round 1 · No tax": dict(
+        setup="Two identical tea shops. <b>Chill Chai</b>: Shanti and Santosh put in ₹10 each, no loan. "
+              "<b>Tension Tea Stall</b>: Lata puts in ₹10 and <b>Byaaj Bhai</b> lends ₹10 for 1 coin a year, paid first. "
+              "Mausam Mama drops the <b>same</b> profit into both bowls.",
+        years={"🌧️ Bad year (2 coins)": 2, "🌤️ Normal year (4 coins)": 4, "☀️ Boom year (6 coins)": 6},
+        invest={"Shanti": 10, "Santosh": 10, "Lata": 10, "Byaaj Bhai": 10},
+        predict=("Over the three years, which shop makes more coins in total?", ["Chill Chai", "Tension Tea Stall", "Same"], 2)),
+    "Round 2 · Tax-a-lot Uncle": dict(
+        setup="Both shops have doubled: profit <b>8 coins</b>. Byaaj Bhai now gets <b>2</b>, paid first. "
+              "Then <b>Tax-a-lot Uncle</b> takes half of what's left: 'Aadha mera, beta.'",
+        years={"🌤️ Normal year (8 coins)": 8},
+        invest={"Shanti": 20, "Santosh": 20, "Lata": 20, "Byaaj Bhai": 20},
+        predict=("Which shop's investors take home more coins in total?", ["Chill Chai", "Tension Tea Stall", "Same"], 1)),
+    "Round 3 · Too much debt": dict(
+        setup="Both shops are now ₹40. Chill Chai: Shanti and Santosh ₹20 each. Tension Tea: Lata only ₹10, "
+              "Byaaj Bhai lends <b>₹30</b> for <b>3 coins</b> a year. No tax. If the shop can't pay, <b>Vakil Uncle</b> "
+              "arrives: 'Pehle meri fees.'",
+        years={"💥 Crash (2 coins)": 2, "🌧️ Bad (4 coins)": 4, "🌤️ Normal (8 coins)": 8, "☀️ Boom (12 coins)": 12},
+        invest={"Shanti": 20, "Santosh": 20, "Lata": 10, "Byaaj Bhai": 30},
+        predict=("In a crash year, who gets the first coin at Tension Tea Stall?", ["Lata", "Byaaj Bhai", "Vakil Uncle"], 2)),
+}
+
+
+def split(rnd, P):
+    """Return (chill piles, tension piles) as lists of (name, coins, kind)."""
+    if rnd.startswith("Round 1"):
+        return ([("Shanti", P / 2, "owner"), ("Santosh", P / 2, "owner")],
+                [("Byaaj Bhai", 1, "lender"), ("Lata", P - 1, "owner")])
+    if rnd.startswith("Round 2"):
+        return ([("Tax-a-lot Uncle", P / 2, "tax"), ("Shanti", P / 4, "owner"), ("Santosh", P / 4, "owner")],
+                [("Byaaj Bhai", 2, "lender"), ("Tax-a-lot Uncle", (P - 2) / 2, "tax"), ("Lata", (P - 2) / 2, "owner")])
+    if P >= 3:
+        ten = [("Byaaj Bhai", 3, "lender"), ("Lata", P - 3, "owner")]
+    else:
+        ten = [("Vakil Uncle", 1, "lawyer"), ("Byaaj Bhai", P - 1, "lender"), ("Lata", 0, "owner")]
+    return ([("Shanti", P / 2, "owner"), ("Santosh", P / 2, "owner")], ten)
+
+
+def shop_svg(title, sub, piles):
+    W, out, x = 560, [], 20
+    out.append(f"<rect x='2' y='2' width='{W - 4}' height='236' rx='16' fill='#FFFDF5' stroke='#8D5524' stroke-width='3'/>")
+    out.append(f"<text x='20' y='34' font-size='21' font-weight='bold' fill='#213F9A'>{title}</text>"
+               f"<text x='20' y='56' font-size='14' fill='#5B6075'>{sub}</text>")
+    n = max(1, len(piles))
+    colw = (W - 40) / n
+    for i, (name, c, kind) in enumerate(piles):
+        cx0 = 20 + i * colw + colw / 2
+        k = int(round(c))
+        for j in range(k):
+            r_, cidx = divmod(j, 3)
+            cx = cx0 + (cidx - 1) * 42; cy = 172 - r_ * 42
+            out.append(f"<circle cx='{cx:.0f}' cy='{cy}' r='19' fill='{COIN_COL[kind]}' stroke='#7a5c00' stroke-width='2.5'/>"
+                       f"<text x='{cx:.0f}' y='{cy + 5}' text-anchor='middle' font-size='14' font-weight='bold' fill='#3a2a00'>₹1</text>")
+        if k == 0:
+            out.append(f"<text x='{cx0:.0f}' y='185' text-anchor='middle' font-size='26'>🫙</text>")
+        out.append(f"<text x='{cx0:.0f}' y='214' text-anchor='middle' font-size='15' font-weight='bold' fill='#33384D'>{name}</text>"
+                   f"<text x='{cx0:.0f}' y='231' text-anchor='middle' font-size='13' fill='#5B6075'>{c:g} coin{'s' if c != 1 else ''}</text>")
+    return f"<svg viewBox='0 0 {W} 240' xmlns='http://www.w3.org/2000/svg' font-family='Arial'>{''.join(out)}</svg>"
+
+
+def coin_tab():
+    st.markdown("<div class='pin-title'>📌 The coin game: Two Shops, One Business</div>", unsafe_allow_html=True)
+    sticky("Same tea, same street, same customers. <b>Only the funding differs.</b> Play each round and watch who gets the coins.", "org", big=True)
+    cast = [("☕ Shanti & Santosh", "Chill Chai owners. 'No loan, no tension.'", "grn"),
+            ("🫖 Lata", "Tension Tea owner. 'Jo bacha, woh mera!'", "yel"),
+            ("💰 Byaaj Bhai", "The lender, paid first. 'Bhai, byaaj pehle!'", "blue"),
+            ("🌦️ Mausam Mama", "The economy. Nobody can negotiate with her.", "pink"),
+            ("🧾 Tax-a-lot Uncle", "The taxman (Round 2). 'Aadha mera, beta.'", "org"),
+            ("⚖️ Vakil Uncle", "The lawyer (Round 3). 'Pehle meri fees.'", "pink")]
+    cc = st.columns(3)
+    for i, (n, d, col) in enumerate(cast):
+        with cc[i % 3]:
+            sticky(f"<b>{n}</b><br>{d}", col)
+
+    rnd = st.radio("Choose a round", list(ROUNDS), horizontal=True, key="cg_round")
+    R = ROUNDS[rnd]
+    sticky(R["setup"], "yel", big=True)
+    log_key = "cg_log_" + rnd[:7]
+    log = st.session_state.setdefault(log_key, [])
+
+    q, opts, ans = R["predict"]
+    pick = st.radio("✍️ Predict first: " + q, opts, index=None, key="cg_pred_" + rnd[:7], horizontal=True)
+
+    st.markdown("**Mausam Mama, choose the year:**")
+    bc = st.columns(len(R["years"]) + 2)
+    for i, (lab, P) in enumerate(R["years"].items()):
+        if bc[i].button(lab, key=f"cg_{rnd[:7]}_{P}"):
+            log.append((lab, P)); st.rerun()
+    if bc[-2].button("🎲 Surprise me", key=f"cg_{rnd[:7]}_rnd"):
+        lab = list(R["years"])[np.random.default_rng().integers(len(R["years"]))]
+        log.append((lab, R["years"][lab])); st.rerun()
+    if bc[-1].button("↺ Reset", key=f"cg_{rnd[:7]}_reset"):
+        st.session_state[log_key] = []; st.rerun()
+
+    if not log:
+        st.info("Pick a year to play.")
+        return
+
+    lab, P = log[-1]
+    ch, te = split(rnd, P)
+    st.markdown(f"#### Latest: {lab}")
+    a, b = st.columns(2)
+    with a:
+        svg(shop_svg("☕ Chill Chai", "no loan", ch))
+    with b:
+        svg(shop_svg("🫖 Tension Tea Stall", "with a loan from Byaaj Bhai", te))
+    if rnd.startswith("Round 3") and P < 3:
+        sticky("💥 Default! The shop can't pay Byaaj Bhai's 3 coins. <b>Vakil Uncle takes the first coin</b>, "
+               "Byaaj Bhai gets what's left, Lata gets nothing. Chill Chai just shares its 2 coins.", "pink", big=True)
+
+    # ledger
+    people = list(R["invest"])
+    rows = []
+    for (l_, P_) in log:
+        c_, t_ = split(rnd, P_)
+        d_ = {n: v for n, v, _ in c_ + t_}
+        tc = sum(v for n, v, _ in c_ if n == "Tax-a-lot Uncle"); tt = sum(v for n, v, _ in t_ if n == "Tax-a-lot Uncle")
+        nice = lambda v: int(v) if float(v).is_integer() else v
+        rows.append({"Year": l_.split(" (")[0], "Profit": P_, **{n: nice(d_.get(n, 0)) for n in people},
+                     "Tax · Chill Chai": nice(tc), "Tax · Tension Tea": nice(tt), "Vakil": nice(d_.get("Vakil Uncle", 0))})
+    df_ = pd.DataFrame(rows)
+    hide = {"Round 1": ["Tax · Chill Chai", "Tax · Tension Tea", "Vakil"], "Round 2": ["Vakil"],
+            "Round 3": ["Tax · Chill Chai", "Tax · Tension Tea"]}[rnd[:7]]
+    st.markdown("**Coin ledger** (every year you've played this round)")
+    st.dataframe(df_.drop(columns=hide), hide_index=True, width="stretch")
+
+    tot = df_[people].sum()
+    chill_inv = tot["Shanti"] + tot["Santosh"]
+    tens_inv = tot["Lata"] + tot["Byaaj Bhai"]
+    n = len(df_)
+    pl = lambda v: f"{v:g} coin" + ("" if v == 1 else "s")
+    ks = st.columns(3)
+    ks[0].metric("Chill Chai investors, total", pl(chill_inv))
+    ks[1].metric("Tension Tea investors, total", pl(tens_inv))
+    if rnd.startswith("Round 2"):
+        ks[2].metric("Taxman, total", f"{df_['Tax · Chill Chai'].sum():g} + {df_['Tax · Tension Tea'].sum():g} coins")
+    elif rnd.startswith("Round 3"):
+        ks[2].metric("Vakil Uncle, total", pl(df_['Vakil'].sum()))
+
+    if pick is not None:
+        if opts.index(pick) == ans:
+            st.success(f"Your prediction was right: {opts[ans]}.")
+        else:
+            st.error(f"The coins say: {opts[ans]}.")
+
+    st.markdown("<div class='pin-title'>📌 What the coins showed</div>", unsafe_allow_html=True)
+    if rnd.startswith("Round 1"):
+        avg = {p_: df_[p_].mean() / R["invest"][p_] * 100 for p_ in people}
+        sw = {p_: df_[p_].max() - df_[p_].min() for p_ in people}
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            sticky(f"🍕 <b>MM I.</b> Chill Chai's investors got {chill_inv:g} coins; Tension Tea's got {tens_inv:g}. "
+                   "Debt changed <b>who</b> got the coins, not <b>how many</b>.", "yel")
+        with c2:
+            sticky(f"⚖️ <b>MM II.</b> Average return per ₹10: Shanti {avg['Shanti']:.0f}%, Byaaj Bhai {avg['Byaaj Bhai']:.0f}%, "
+                   f"Lata {avg['Lata']:.0f}%. With all three years: Ke = 20% + (20% − 10%) × 1 = 30%, and "
+                   "WACC = ½ × 30% + ½ × 10% = 20%.", "pink")
+        with c3:
+            sticky(f"🌶️ <b>Risk.</b> Swing so far: Shanti {sw['Shanti']:g}, Byaaj Bhai {sw['Byaaj Bhai']:g}, Lata {sw['Lata']:g}. "
+                   "The lender takes none of the swing, so it all lands on Lata: her βE is double.", "blue")
+        if n < 3 or set(df_["Profit"]) != {2, 4, 6}:
+            st.caption("Play a bad, a normal and a boom year to see the full Round 1 result (12 = 12 coins, Lata 30%).")
+    elif rnd.startswith("Round 2"):
+        c1, c2 = st.columns(2)
+        with c1:
+            sticky(f"🪙 Each year: Chill Chai's investors get 4 coins, Tension Tea's get 5 (Byaaj Bhai 2 + Lata 3). "
+                   "Tax-a-lot Uncle took one coin less, because <b>interest is paid before tax</b>.", "yel", big=True)
+        with c2:
+            sticky("🧾 <b>Tax shield</b> = interest × t = 2 × 50% = 1 coin a year. For permanent debt, PV = t × D. "
+                   "V(levered) = V(unlevered) + t × D.", "grn", big=True)
+        st.caption("50% tax is only so the coins divide evenly. India's corporate rate is about 25%.")
+    else:
+        lata = df_["Lata"]
+        c1, c2 = st.columns(2)
+        with c1:
+            sticky(f"🎢 Lata's coins so far range from {lata.min():g} to {lata.max():g} on her ₹10. At D/E = 3 her share swings "
+                   "4 times as much as the shop. Great in a boom (12 coins → 9 for Lata), brutal in a crash.", "yel")
+        with c2:
+            if (df_["Profit"] == 2).any():
+                sticky("⚖️ <b>Distress.</b> In the crash, Vakil Uncle took a coin that <b>left the investors entirely</b>. "
+                       "Too much debt shrinks the pie. Byaaj Bhai lost 2 coins, so next time he'll charge more.", "pink")
+            else:
+                sticky("Play a 💥 crash year to see what too much debt does.", "pink")
+        sticky("V = V(unlevered) + PV(tax shield) − PV(distress costs). Borrow until one more rupee of debt adds as much "
+               "distress cost as tax saving.", "org")
+    sticky("Debt changes <b>who</b> gets the coins. Taxes <b>add</b> a coin. Vakil Uncle <b>takes one away</b>.", "org", big=True)
+
+
+# ------------------------------------------------------------------ real-life tab
+REAL = [
+    dict(name="TCS", tag="Almost no debt", color="grn", x=3,
+         facts="Total debt of about zero, so D/E ≈ 0. Returns 80–100% of free cash flow to shareholders through dividends and buybacks.",
+         asof="FY25–FY26", lesson="Very profitable, few physical assets: it funds itself from its own profits and never needs to borrow. "
+         "Lenders also can't take people as security, so the trade-off theory agrees.",
+         theory="Pecking order",
+         src=[("Simply Wall St: TCS balance sheet", "https://simplywall.st/stocks/in/software/nse-tcs/tata-consultancy-services-shares/health"),
+              ("Business Today: TCS payout policy (Jul 2025)", "https://www.businesstoday.in/amp/markets/stocks/story/tcs-dividend-over-rs-100000-crore-payout-in-3-years-whats-next-483969-2025-07-10")]),
+    dict(name="Tata Motors (auto business)", tag="Paid its debt down", color="blue", x=20,
+         facts="Net automotive debt of about ₹16,000 cr in FY24 turned into net cash of about ₹1,000 cr in FY25: the auto business became net debt-free.",
+         asof="FY25 results, May 2025 (before the demerger)", lesson="A cyclical, capital-heavy business learned how costly heavy debt is in a downturn and moved "
+         "back to the safe side of the curve. Announcing 'debt-free' was also a signal of health.",
+         theory="Signalling",
+         src=[("Automotive World: Tata Motors Q4 FY25 results", "https://www.automotiveworld.com/news-releases/tata-motors-consolidated-q4-fy25-results/"),
+              ("Mobility Outlook: FY24 net auto debt", "https://www.mobilityoutlook.com/news/tata-motors-to-become-net-automotive-debt-free-on-consolidated-basis-in-fy25/")]),
+    dict(name="Reliance Industries", tag="Planned, moderate debt", color="yel", x=50,
+         facts="Gross debt ₹3,74,421 cr, cash ₹2,49,704 cr, so net debt ₹1,24,717 cr: about 0.6× EBITDA, while spending ₹1,44,271 cr a year on capex.",
+         asof="31 March 2026", lesson="Large in rupees, small relative to earnings. It borrows to fund growth and keeps leverage well inside the safe zone. "
+         "Gross vs net debt is the same point as in the Tata Power class.",
+         theory="Trade-off",
+         src=[("RIL Q4 FY26 media release (24 Apr 2026)", "https://www.ril.com/sites/default/files/2026-04/24042026_Media_Release_RIL_Q4_FY2025-26_Financial_and_Operational_Performance.pdf")]),
+    dict(name="Tata Power", tag="Regulated, asset-heavy", color="org", x=62,
+         facts="Net debt of about ₹56,122 cr against a much larger market value of equity: net D/E of roughly 0.5.",
+         asof="Figures used in the cost of capital class", lesson="Steady, regulated cash flows and physical plants can safely carry more debt. "
+         "That is exactly what the trade-off theory predicts for utilities.",
+         theory="Trade-off", src=[]),
+    dict(name="Vodafone Idea", tag="Past the optimum", color="pink", x=128,
+         facts="Total debt about ₹2.02 lakh cr (mostly deferred spectrum and AGR dues; only ~₹1,542 cr bank loans) and negative equity. "
+               "AGR dues were finalised at ₹64,046 cr in April 2026, payable from FY32 to FY41.",
+         asof="Sept 2025 debt; April 2026 AGR decision", lesson="Vakil Uncle at full scale: banks hesitate to lend, the company struggles to invest enough to compete, "
+         "and owners hold almost nothing. Survival has depended on government relief.",
+         theory="Financial distress",
+         src=[("Angel One: Vi debt as of Sept 2025", "https://www.angelone.in/news/market-updates/vodafone-idea-seeks-agr-dues-resolution-and-funding-amid-78-500-crore-liability"),
+              ("Business Today: DoT trims AGR dues (Apr 2026)", "https://www.businesstoday.in/latest/corporate/story/rs23649-crore-relief-dot-trims-vodafone-ideas-agr-dues-allows-staggered-payment-till-fy41-528338-2026-04-30")]),
+    dict(name="Jet Airways", tag="Distress ended the business", color="blue", x=148,
+         facts="Grounded in April 2019 under heavy debt.", asof="2019",
+         lesson="Indirect distress costs came first: passengers stopped booking long before the planes stopped flying, "
+         "suppliers wanted cash upfront and staff left.",
+         theory="Financial distress", src=[]),
+]
+
+
+def fig_real():
+    d = np.linspace(0, 160, 161); ts = 0.25 * d; dc = 30 * (d / 160) ** 2.6; v = 200 + ts - dc
+    f = go.Figure()
+    f.add_trace(go.Scatter(x=d, y=v, line=dict(color=NAVY, width=5), name="Firm value", hoverinfo="skip"))
+    cols = {"grn": "#2E7D32", "blue": "#1565C0", "yel": "#F9A825", "org": "#EF6C00", "pink": "#C2185B"}
+    offs = [(45, 35), (-60, -45), (-80, -40), (55, 45), (-40, -50), (20, -55)]
+    for i, c in enumerate(REAL):
+        y = float(np.interp(c["x"], d, v))
+        f.add_trace(go.Scatter(x=[c["x"]], y=[y], mode="markers", marker=dict(size=16, color=cols[c["color"]], line=dict(color="white", width=2)),
+                               showlegend=False, hovertext=c["tag"], hoverinfo="text"))
+        f.add_annotation(x=c["x"], y=y, text=f"<b>{c['name'].split(' (')[0]}</b>", showarrow=True, ax=offs[i][0], ay=offs[i][1],
+                         font=dict(size=14, color="#33384D"), arrowcolor="#5B6075", bgcolor="rgba(255,255,255,0.85)")
+    f.add_vrect(x0=0, x1=40, fillcolor="#E6F4EC", opacity=0.5, line_width=0, layer="below", annotation_text="room to borrow", annotation_position="top left")
+    f.add_vrect(x0=110, x1=160, fillcolor="#FBECEE", opacity=0.6, line_width=0, layer="below", annotation_text="past the optimum", annotation_position="top right")
+    f.update_layout(height=380, template="simple_white", xaxis_title="More debt relative to what the business can carry →",
+                    yaxis_title="Firm value", font=dict(size=14), margin=dict(t=40, b=40),
+                    xaxis=dict(showticklabels=False), yaxis=dict(showticklabels=False))
+    return f
+
+
+def real_tab():
+    st.markdown("<div class='pin-title'>📌 Capital structure in real life</div>", unsafe_allow_html=True)
+    sticky("Debt isn't good or bad. It depends on whether the <b>business can carry it</b>.", "org", big=True)
+    st.plotly_chart(fig_real(), width="stretch", key="f_real")
+    st.caption("Positions on the curve are illustrative, to show where each company sits in the trade-off story. They are not calculated values.")
+    for i in range(0, len(REAL), 2):
+        cols_ = st.columns(2)
+        for j, c in enumerate(REAL[i:i + 2]):
+            with cols_[j]:
+                k = i + j
+                sticky(f"<b style='font-size:1.45rem'>{c['name']}</b><br><i>{c['tag']}</i><br><br>{c['facts']}"
+                       f"<br><span style='font-size:0.95rem;color:#5B6075'>As of: {c['asof']}</span>", c["color"], big=True)
+                opts = ["Pecking order", "Trade-off", "Financial distress", "Signalling"]
+                pick = st.radio(f"Which idea best explains {c['name'].split(' (')[0]}?", opts, index=None, key=f"rl{k}", horizontal=True)
+                if pick is not None:
+                    if pick == c["theory"]:
+                        st.success(f"Yes: {c['theory']}.")
+                    else:
+                        st.error(f"Closer to **{c['theory']}**.")
+                    sticky("💡 " + c["lesson"], "yel")
+                if c["src"]:
+                    st.markdown("Sources: " + " · ".join(f"[{t}]({u})" for t, u in c["src"]))
+    st.markdown("<div class='pin-title'>📌 The pattern</div>", unsafe_allow_html=True)
+    st.markdown("""
+| Company type | Typical debt | Idea that explains it |
+|---|---|---|
+| Cash-rich, few physical assets (IT services) | Almost none | Pecking order |
+| Stable, asset-heavy (utilities, Reliance) | Moderate to high, but planned | Trade-off with a target |
+| Cyclical (autos) | Paid down in good times | Distress costs and signalling |
+| Overstretched (Vodafone Idea, Jet Airways) | Past the optimum | Financial distress, agency |
+""")
+    sticky("⚠️ These figures change every quarter. Check the latest annual report or results release before quoting them.", "blue")
+
+
 # ------------------------------------------------------------------ practice problems
 def stepper(key, steps):
     n = st.session_state.get(key, 0)
@@ -705,14 +993,22 @@ else:
            f"The bottom is flat: anywhere from <b>{near['w'].min():.0%} to {near['w'].max():.0%}</b> is within 0.1 point, "
            f"so set a target <b>range</b>, not a point.", "grn", big=True)
 
-tabs = st.tabs(["📘 Learn the concepts", "📉 Find the minimum", "⚖️ Why: the trade-off", "📋 Table", "🔁 Sensitivity", "📐 The maths", "✏️ Practice problems", "🎓 Classroom"])
+tabs = st.tabs(["📘 Learn the concepts", "🪙 Coin game", "🏢 In real life", "📉 Find the minimum", "⚖️ Why: the trade-off", "📋 Table", "🔁 Sensitivity", "📐 The maths", "✏️ Practice problems", "🎓 Classroom"])
 
 # ------------------------------------------------------------------ concepts tab
 with tabs[0]:
     concepts_tab()
 
-# ------------------------------------------------------------------ tab 1
+# ------------------------------------------------------------------ coin game tab
 with tabs[1]:
+    coin_tab()
+
+# ------------------------------------------------------------------ real-life tab
+with tabs[2]:
+    real_tab()
+
+# ------------------------------------------------------------------ tab 1
+with tabs[3]:
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=df.w * 100, y=df.Ke, name="Ke (cost of equity)", line=dict(color=ORG, width=3)))
     fig.add_trace(go.Scatter(x=df.w * 100, y=df["Kd after tax"], name="Kd after tax", line=dict(color=GREY, width=3, dash="dot")))
@@ -730,7 +1026,7 @@ with tabs[1]:
     with n3: sticky("⭐ <b>WACC first falls</b> (the tax shield wins), <b>then rises</b> (credit costs win). The star is the bottom.", "yel")
 
 # ------------------------------------------------------------------ tab 2
-with tabs[2]:
+with tabs[4]:
     l, r = st.columns(2)
     with l:
         st.markdown("<div class='pin-title'>📌 Benefit vs cost, in WACC points</div>", unsafe_allow_html=True)
@@ -763,7 +1059,7 @@ with tabs[2]:
                     "That's the trade-off theory as one equation.", "pink")
 
 # ------------------------------------------------------------------ tab 3
-with tabs[3]:
+with tabs[5]:
     step = st.select_slider("Step", options=[5, 10], value=10, format_func=lambda x: f"{x}%")
     ws = np.round(np.arange(0, wmax + 1e-9, step / 100), 4)
     tb, _ = frame(p, ws)
@@ -788,7 +1084,7 @@ with tabs[3]:
 - WACC = (E/V) × Ke + (D/V) × Kd × (1 − t) = {1 - rr.w:.2f} × {rr.Ke:.2f}% + {rr.w:.2f} × {rr['Kd after tax']:.2f}% = **{rr.WACC:.2f}%**""".strip().split("\n")), "blue")
 
 # ------------------------------------------------------------------ tab 4
-with tabs[4]:
+with tabs[6]:
     sticky("🔁 How does the optimum move when <b>one</b> input changes? Everything else stays at the sidebar values.", "yel")
     which = st.radio("Vary", ["Tax rate", "Asset beta", "Spread steepness (b)"], horizontal=True)
     if which == "Spread steepness (b)" and model != "Smooth curve":
@@ -818,7 +1114,7 @@ with tabs[4]:
         st.dataframe(rs.round(2), hide_index=True, width="stretch")
 
 # ------------------------------------------------------------------ tab 5
-with tabs[5]:
+with tabs[7]:
     sticky("<b>The problem.</b> Choose the debt ratio D/V that makes WACC as small as possible.", "yel", big=True)
     st.latex(r"\text{WACC} = (\text{E/V}) \times \text{Ke} + (\text{D/V}) \times \text{Kd} \times (1 - t)")
     m1, m2 = st.columns(2)
@@ -840,7 +1136,7 @@ with tabs[5]:
                     "assumes a debt beta of zero when relevering, and is only as good as the spread curve. Read the answer as a range.", "pink")
 
 # ------------------------------------------------------------------ tab 6
-with tabs[7]:
+with tabs[9]:
     st.markdown("<div class='pin-title'>📌 Try these in class</div>", unsafe_allow_html=True)
     CQ = [("Set the tax rate to <b>0%</b>. Where is the optimum?", "No debt. Without taxes, debt only adds cost: MM."),
           ("Turn on <b>Hold the spread fixed</b>. What happens?", "WACC falls forever: Midland's debt dial."),
@@ -855,7 +1151,7 @@ with tabs[7]:
     sticky("Raise debt step by step, let <b>Ke</b> and <b>Kd</b> both respond, and stop where <b>WACC stops falling</b>.", "org", big=True)
 
 # ------------------------------------------------------------------ practice tab
-with tabs[6]:
+with tabs[8]:
     practice_tab()
 
 st.divider()
