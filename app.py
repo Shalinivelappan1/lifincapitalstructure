@@ -121,7 +121,7 @@ CONCEPTS = [
                "from its business cash flows, not from how they are sliced** between owners and lenders.",
          latex=[r"\text{V(levered)} = \text{V(unlevered)}"],
          analogy="**Pizza:** 'Cut my pizza into four slices, please. I'm not hungry enough for eight.' Slicing changes the pieces, "
-                 "not the pizza. **Coin game, Round 1:** both shops end with 12 coins.",
+                 "not the pizza. **🪙 Coin game, Round 1:** both shops end with 12 coins.",
          india="Nobody thinks the world is perfect. MM is the benchmark: relax one assumption at a time and see exactly what debt does.",
          trap="MM doesn't say capital structure never matters. It says it matters only because of taxes, distress costs, "
               "information and incentives."),
@@ -132,7 +132,7 @@ CONCEPTS = [
                "the cheaper debt, so **WACC stays at Ku** (without taxes).",
          latex=[r"\text{Ke} = \text{Ku} + (\text{Ku} - \text{Kd}) \times \text{D/E}",
                 r"\text{WACC} = (\text{E/V}) \times \text{Ke} + (\text{D/V}) \times \text{Kd} = \text{Ku} \quad (\text{no tax})"],
-         analogy="**See-saw:** debt pushes Ke up on one side; the pivot (WACC) stays put. **Coin game:** Lata earns 30% = 20% + "
+         analogy="**See-saw:** debt pushes Ke up on one side; the pivot (WACC) stays put. **🪙 Coin game:** Lata earns 30% = 20% + "
                  "(20% − 10%) × 1, and WACC = ½ × 30% + ½ × 10% = 20%.",
          india="'Debt is cheaper, so it lowers our cost of capital' is the most common boardroom claim. Without taxes, it's wrong.",
          trap="Forgetting that Ke rises. Swapping 10% debt for 20% equity looks like a saving only if you hold Ke fixed (the Net Income approach)."),
@@ -141,7 +141,7 @@ CONCEPTS = [
                "riskier; the owners' share is. Asset (unlevered) beta measures business risk; equity (levered) beta adds financial risk.",
          latex=[r"\beta\text{E} = \beta\text{A} \times [1 + (1 - t) \times \text{D/E}] \qquad \beta\text{A} = \beta\text{E} \div [1 + (1 - t) \times \text{D/E}]"],
          analogy="**Dal and tadka:** the plain dal is the business (asset beta). Debt is the tadka: the owner's bowl gets spicier "
-                 "(equity beta). **Coin game:** Lata's pile swings 4 coins, Shanti's 2.",
+                 "(equity beta). **🪙 Coin game:** Lata's pile swings 4 coins, Shanti's 2.",
          india="To value a division or an unlisted firm: take a listed competitor's beta, **unlever** it at the competitor's D/E, "
                "then **relever** at your own target D/E.",
          trap="Using a competitor's equity beta directly. Its debt is baked in; strip it out first."),
@@ -152,7 +152,7 @@ CONCEPTS = [
                 r"\text{V(levered)} = \text{V(unlevered)} + t \times \text{D} \qquad \text{Ke} = \text{Ku} + (\text{Ku} - \text{Kd})(1 - t) \times \text{D/E}",
                 r"\text{WACC} = (\text{E/V}) \times \text{Ke} + (\text{D/V}) \times \text{Kd} \times (1 - t)"],
          analogy="**The government as a silent partner:** every rupee of interest comes with a tax discount. "
-                 "**Coin game, Round 2:** the shop with a loan gives investors 5 coins instead of 4.",
+                 "**🪙 Coin game, Round 2:** the shop with a loan gives investors 5 coins instead of 4.",
          india="At India's ~25% corporate rate, ₹100 crore of interest saves about ₹25 crore of tax.",
          trap="Using pre-tax Kd in WACC. It's Kd × (1 − t)."),
     dict(t="6 · Financial distress and the trade-off theory",
@@ -160,7 +160,7 @@ CONCEPTS = [
                "suppliers want cash upfront, staff quit, good projects are skipped). Lenders also charge more. "
                "**Borrow until the tax saving from one more rupee of debt equals the extra distress cost.**",
          latex=[r"\text{V} = \text{V(unlevered)} + \text{PV(tax shield)} - \text{PV(distress costs)}"],
-         analogy="**Chilli in the curry:** a little improves it, too much ruins it. **Coin game, Round 3:** Vakil Uncle takes the first coin.",
+         analogy="**Chilli in the curry:** a little improves it, too much ruins it. **🪙 Coin game, Round 3:** Vakil Uncle takes the first coin.",
          india="Jet Airways (2019): passengers stopped booking long before the planes stopped flying.",
          trap="Thinking the optimum is a precise point. The WACC curve is flat near the bottom: set a target range."),
     dict(t="7 · The early approaches: NI, NOI, Traditional",
@@ -491,6 +491,9 @@ def concepts_tab():
     st.markdown("Nine ideas. Each has a picture, the idea on a sticky note, and the formula. Work through them in order, "
                 "then try the **Practice problems** tab.")
     sticky("Debt changes <b>who</b> gets the coins. Taxes <b>add</b> a coin. Distress <b>takes one away</b>.", "org", big=True)
+    sticky("🪙 The notes below borrow characters from the <b>coin game</b> (play it in the next tab): "
+           "<b>Shanti</b> owns a shop with no loan (her return is Ku) · <b>Lata</b> owns an identical shop but borrowed (her return is Ke) · "
+           "<b>Byaaj Bhai</b> is Lata's lender, paid first (Kd) · <b>Tax-a-lot Uncle</b> is the taxman · <b>Vakil Uncle</b> is the lawyer who arrives when a shop can't pay.", "grn")
     with st.expander("🔤 The symbols on this board (open me first)", expanded=False):
         G = [("Ku", "Cost of capital <b>with no debt</b> (unlevered). What investors want from the business itself. "
                     "Ku = Rf + βA × MRP. Coin game: Shanti's 20%.", "yel"),
