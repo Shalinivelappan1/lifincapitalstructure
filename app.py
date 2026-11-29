@@ -148,13 +148,14 @@ CONCEPTS = [
     dict(t="5 · Taxes: the interest tax shield",
          plain="Interest is paid **before** tax, so a company with debt pays less tax. That saving stays with investors instead of "
                "going to the government. **With taxes, debt adds value and WACC falls as debt rises.**",
-         latex=[r"\text{Tax shield per year} = \text{Interest} \times t \qquad \text{PV} = t \times \text{D} \;\; (\text{permanent debt})",
+         latex=[r"\text{Tax saved (tax shield)} = \text{Interest} \times t \qquad \text{Real cost of interest} = \text{Interest} \times (1 - t)",
+                r"\text{PV of tax shield} = t \times \text{D} \;\; (\text{permanent debt})",
                 r"\text{V(levered)} = \text{V(unlevered)} + t \times \text{D} \qquad \text{Ke} = \text{Ku} + (\text{Ku} - \text{Kd})(1 - t) \times \text{D/E}",
                 r"\text{WACC} = (\text{E/V}) \times \text{Ke} + (\text{D/V}) \times \text{Kd} \times (1 - t)"],
          analogy="**The government as a silent partner:** every rupee of interest comes with a tax discount. "
                  "**🪙 Coin game, Round 2:** the shop with a loan gives investors 5 coins instead of 4.",
-         india="At India's ~25% corporate rate, ₹100 crore of interest saves about ₹25 crore of tax.",
-         trap="Using pre-tax Kd in WACC. It's Kd × (1 − t)."),
+         india="At India's ~25% corporate rate, ₹100 crore of interest saves ₹25 crore of tax (interest × t), so it really costs the company ₹75 crore (interest × (1 − t)).",
+         trap="Mixing up the two numbers. Interest × t is the tax <b>saved</b> (it adds value: t × D). Interest × (1 − t) is what the interest <b>really costs</b> (that's why WACC uses Kd × (1 − t)). Same interest, two sides."),
     dict(t="6 · Financial distress and the trade-off theory",
          plain="Too much debt brings **distress costs**: direct (lawyers, courts) and indirect, often bigger (customers leave, "
                "suppliers want cash upfront, staff quit, good projects are skipped). Lenders also charge more. "
@@ -421,10 +422,12 @@ def concept_visual(i):
     elif i == 4:
         svg(vis_tax_coins())
         D = st.slider("Permanent debt (₹ crore)", 0, 1000, 400, 50, key="v_tax")
-        k1, k2, k3 = st.columns(3)
+        k1, k2, k3, k4 = st.columns(4)
         k1.metric("Interest at 9%", f"₹{0.09 * D:,.0f} cr")
-        k2.metric("Tax saved a year (25%)", f"₹{0.25 * 0.09 * D:,.1f} cr")
-        k3.metric("PV of shield = t × D", f"₹{0.25 * D:,.0f} cr")
+        k2.metric("Tax saved = interest × t", f"₹{0.25 * 0.09 * D:,.1f} cr")
+        k3.metric("Real cost = interest × (1 − t)", f"₹{0.75 * 0.09 * D:,.1f} cr")
+        k4.metric("PV of shield = t × D", f"₹{0.25 * D:,.0f} cr")
+        st.caption("Tax saved + real cost = the interest. The saving adds value (t × D); the real cost is why WACC uses Kd × (1 − t).")
     elif i == 5:
         st.plotly_chart(fig_tradeoff(), width="stretch", key="f_to")
     elif i == 6:
@@ -502,7 +505,7 @@ def concepts_tab():
              ("WACC", "(E/V) × Ke + (D/V) × Kd × (1 − t): the blended cost of all the money. Equals Ku without tax.", "grn"),
              ("D/E, D/V, E/V", "Debt ÷ equity; debt ÷ total value; equity ÷ total value. D/E = 1 means D/V = E/V = 50%.", "pink"),
              ("βA, βE", "Asset (unlevered) beta = business risk. Equity (levered) beta = business + debt risk.", "yel"),
-             ("Rf, MRP, t", "Risk-free rate; market risk premium; tax rate.", "blue"),
+             ("Rf, MRP, t", "Risk-free rate; market risk premium; tax rate. Interest × t = tax saved; interest × (1 − t) = the interest's real cost.", "blue"),
              ("V(unlevered), V(levered)", "Firm value without debt and with debt. With tax: V(levered) = V(unlevered) + t × D.", "org")]
         gc = st.columns(2)
         for k, (sym, txt, col) in enumerate(G):
@@ -600,6 +603,64 @@ def shop_svg(title, sub, piles):
         out.append(f"<text x='{cx0:.0f}' y='214' text-anchor='middle' font-size='15' font-weight='bold' fill='#33384D'>{name}</text>"
                    f"<text x='{cx0:.0f}' y='231' text-anchor='middle' font-size='13' fill='#5B6075'>{c:g} coin{'s' if c != 1 else ''}</text>")
     return f"<svg viewBox='0 0 {W} 240' xmlns='http://www.w3.org/2000/svg' font-family='Arial'>{''.join(out)}</svg>"
+
+
+def _trail(items):
+    cols_ = st.columns(len(items))
+    for k, (txt, col) in enumerate(items):
+        with cols_[k]:
+            sticky(txt, col)
+
+
+def mm_says(rnd):
+    if rnd.startswith("Round 1"):
+        st.markdown("<div class='pin-title'>📐 What MM theory says: no tax (Modigliani–Miller, 1958)</div>", unsafe_allow_html=True)
+        sticky("MM assume a perfect world: <b>no tax, no bankruptcy costs, everyone borrows on the same terms</b>. "
+               "Round 1 is that world. Here is what the theory predicts, and the coins that prove it.", "yel", big=True)
+        st.latex(r"\textbf{MM I:}\quad \text{V(levered)} = \text{V(unlevered)}")
+        _trail([("🍕 <b>Theory:</b> value comes from the business, not the funding.<br><b>Coins:</b> Chill Chai's investors 12 coins = Tension Tea's investors 12 coins.", "grn"),
+                ("<b>Why:</b> the loan only decides <b>who</b> gets the coins (Byaaj Bhai first, Lata the rest), not <b>how many</b> the shop earns.", "blue")])
+        st.latex(r"\textbf{MM II:}\quad \text{Ke} = \text{Ku} + (\text{Ku} - \text{Kd}) \times \text{D/E}")
+        _trail([("<b>Ku</b> = Shanti's return = <b>20%</b><br><b>Kd</b> = Byaaj Bhai's return = <b>10%</b><br><b>D/E</b> = ₹10 ÷ ₹10 = <b>1</b>", "yel"),
+                ("<b>Ke</b> = 20% + (20% − 10%) × 1 = <b>30%</b><br>= Lata's average 3 coins on ₹10 ✓", "pink"),
+                ("<b>WACC</b> = (E/V) × Ke + (D/V) × Kd<br>= ½ × 30% + ½ × 10% = <b>20% = Ku</b>", "grn")])
+        st.latex(r"\textbf{Risk:}\quad \beta\text{E} = \beta\text{A} \times [1 + (1 - t) \times \text{D/E}] = \beta\text{A} \times [1 + (1 - 0) \times 1] = 2 \times \beta\text{A}")
+        st.caption("The (1 − t) is always in the formula. Round 1 has no tax, so t = 0 and (1 − t) = 1. With 25% tax, the same debt would give βE = βA × [1 + 0.75 × 1] = 1.75 × βA.")
+        _trail([("🌶️ <b>Theory:</b> with D/E = 1 the owner's beta doubles.<br><b>Coins:</b> Shanti's pile swings 2 (1 → 3); Lata's swings 4 (1 → 5); Byaaj Bhai's swings 0.", "org"),
+                ("<b>So what MM says:</b> without tax, debt is <b>irrelevant</b> to value and to WACC. Cheap debt is exactly cancelled by dearer equity.", "blue")])
+    elif rnd.startswith("Round 2"):
+        st.markdown("<div class='pin-title'>📐 What MM theory says: with corporate tax (Modigliani–Miller, 1963)</div>", unsafe_allow_html=True)
+        sticky("Relax one assumption: add <b>corporate tax</b>. Interest is paid before tax, so the shop with a loan pays less tax. "
+               "MM's 1963 correction says that saving is real value.", "yel", big=True)
+        st.latex(r"\textbf{MM I with tax:}\quad \text{V(levered)} = \text{V(unlevered)} + t \times \text{D}")
+        _trail([("🧾 <b>Tax saved each year</b> = interest × t = 2 × 0.5 = <b>1 coin</b><br><b>Coins:</b> investors take home 5 vs 4.", "grn"),
+                ("<b>Value of the shield</b> (permanent debt, discounted at Kd 10%): 1 ÷ 0.10 = <b>10 coins</b> = t × D = 0.5 × 20 ✓", "blue"),
+                ("<b>The other side:</b> the 2 coins of interest really cost the shop 2 × (1 − 0.5) = 1 coin. Same interest: <b>t</b> is what's saved, <b>(1 − t)</b> is what's paid.", "pink")])
+        st.latex(r"\textbf{MM II with tax:}\quad \text{Ke} = \text{Ku} + (\text{Ku} - \text{Kd})(1 - t) \times \text{D/E}")
+        st.latex(r"\text{WACC} = (\text{E/V}) \times \text{Ke} + (\text{D/V}) \times \text{Kd} \times (1 - t) \;<\; \text{Ku}")
+        _trail([("<b>With numbers</b> (Ku 12%, Kd 8%, D/E 0.5, t 25%):<br>Ke = 12% + 4% × 0.75 × 0.5 = <b>13.5%</b>", "yel"),
+                ("WACC = ⅔ × 13.5% + ⅓ × 8% × 0.75<br>= 9% + 2% = <b>11%</b>, below Ku of 12%", "grn"),
+                ("<b>So what MM says:</b> with tax, every rupee of debt adds t × D of value and WACC keeps falling. Taken literally: <b>borrow 100%</b>. That's Midland's puzzle 2.", "org")])
+    else:
+        st.markdown("<div class='pin-title'>📐 What MM leaves out: the cost of distress (the trade-off theory)</div>", unsafe_allow_html=True)
+        sticky("Relax the second assumption: <b>bankruptcy has costs</b>. MM with tax says borrow forever; Round 3 shows why nobody does.", "yel", big=True)
+        st.latex(r"\textbf{Trade-off:}\quad \text{V} = \text{V(unlevered)} + \text{PV(tax shield)} - \text{PV(distress costs)}")
+        _trail([("⚖️ <b>Direct cost</b><br><b>Coins:</b> in the crash, Vakil Uncle takes 1 coin first. It leaves the investors entirely: Tension Tea's investors get 1, Chill Chai's get 2.", "pink"),
+                ("💸 <b>Lenders charge more</b><br>Byaaj Bhai lost 2 coins in the crash, so next time he wants a higher rate: <b>Kd rises</b> as debt rises.", "blue"),
+                ("🎢 <b>Owners carry even more risk</b><br>At D/E = 3 and no tax, βE = βA × [1 + (1 − 0) × 3] = 4 × βA <b>if the debt is risk-free</b>. Bad → boom year: Lata's coins go 1 → 9, 4× the shop's swing per ₹10. In the crash Byaaj Bhai shares the loss, so the debt isn't risk-free any more and the 4× becomes about 3.6×.", "org")])
+        _trail([("<b>With numbers</b> (value with no debt ₹100 cr, tax 25%):<br>debt ₹60 cr → tax shield 0.25 × 60 = 15, distress cost 6<br>V = 100 + 15 − 6 = <b>₹109 cr</b>, the highest", "grn"),
+                ("<b>So what the theory says:</b> borrow until one more rupee of debt adds as much distress cost as tax saving. "
+                 "WACC is <b>U-shaped</b>: the optimum is a range, not 0% or 100%.", "yel")])
+    with st.expander("📊 MM across the three rounds, side by side", expanded=False):
+        st.markdown("""
+| | Round 1 · No tax (MM 1958) | Round 2 · Tax (MM 1963) | Round 3 · Tax + distress (trade-off) |
+|---|---|---|---|
+| **Firm value** | V(levered) = V(unlevered) | V(levered) = V(unlevered) + t × D | V(unlevered) + PV(tax shield) − PV(distress) |
+| **Ke** | Ku + (Ku − Kd) × D/E | Ku + (Ku − Kd)(1 − t) × D/E | rises faster; Kd rises too |
+| **WACC** | = Ku at every debt level | falls as debt rises | falls, then rises (U-shape) |
+| **Best debt** | doesn't matter | 100% (in theory) | a target range |
+| **Coins** | 12 = 12 | 4 vs 5 | Vakil Uncle 1, Lata 0 |
+""")
 
 
 def coin_tab():
@@ -721,8 +782,8 @@ def coin_tab():
         lata = df_["Lata"]
         c1, c2 = st.columns(2)
         with c1:
-            sticky(f"🎢 Lata's coins so far range from {lata.min():g} to {lata.max():g} on her ₹10. At D/E = 3 her share swings "
-                   "4 times as much as the shop. Great in a boom (12 coins → 9 for Lata), brutal in a crash.", "yel")
+            sticky(f"🎢 Lata's coins so far range from {lata.min():g} to {lata.max():g} on her ₹10. Between a bad and a boom year (Byaaj Bhai paid in full) "
+                   "her share swings 4 times as much as the shop's per ₹10. Great in a boom (12 coins → 9 for Lata), brutal in a crash, where Byaaj Bhai also loses.", "yel")
         with c2:
             if (df_["Profit"] == 2).any():
                 sticky("⚖️ <b>Distress.</b> In the crash, Vakil Uncle took a coin that <b>left the investors entirely</b>. "
@@ -731,6 +792,7 @@ def coin_tab():
                 sticky("Play a 💥 crash year to see what too much debt does.", "pink")
         sticky("V = V(unlevered) + PV(tax shield) − PV(distress costs). Borrow until one more rupee of debt adds as much "
                "distress cost as tax saving.", "org")
+    mm_says(rnd)
     sticky("Debt changes <b>who</b> gets the coins. Taxes <b>add</b> a coin. Vakil Uncle <b>takes one away</b>.", "org", big=True)
 
 
@@ -887,7 +949,7 @@ def practice_tab():
             "V(unlevered) = EBIT × (1 − t) ÷ Ku = 75 ÷ 0.10 = **₹750 crore**.",
             "Tax shield = t × D = 0.25 × 300 = ₹75 crore. V(levered) = 750 + 75 = **₹825 crore**. Equity = 825 − 300 = **₹525 crore**.",
             "D/E = 300 ÷ 525 = 0.571. Ke = 10% + (10% − 6%) × 0.75 × 0.571 = 10% + 1.71% = **11.71%**.",
-            "Kd after tax = 6% × 0.75 = 4.5%. WACC = (E/V) × Ke + (D/V) × Kd × (1 − t) = 525/825 × 11.71% + 300/825 × 4.5% = 7.45% + 1.64% = **9.09%**.",
+            "Kd after tax = Kd × (1 − t) = 6% × 0.75 = 4.5% (the real cost of debt once the tax saving is counted). WACC = (E/V) × Ke + (D/V) × Kd × (1 − t) = 525/825 × 11.71% + 300/825 × 4.5% = 7.45% + 1.64% = **9.09%**.",
             "Check: V(levered) = EBIT × (1 − t) ÷ WACC = 75 ÷ 0.0909 = ₹825 crore ✓. With taxes, debt lowers WACC from 10% to 9.09%.",
         ])
 
@@ -907,7 +969,7 @@ def practice_tab():
                     "(a) Annual tax saving? (b) PV if the debt is permanent? (c) PV if it's repaid after 5 years (discount at 9%)?")
         checker("p4", "Your answer to (b), PV (₹ crore)", 125.0, 0.5, " crore")
         stepper("s4", [
-            "Interest = 9% × 500 = ₹45 crore. Tax saving = 25% × 45 = **₹11.25 crore a year**.",
+            "Interest = 9% × 500 = ₹45 crore. Tax saved = interest × t = 25% × 45 = **₹11.25 crore a year**. (The other side: the interest really costs 45 × (1 − 0.25) = ₹33.75 crore.)",
             "Permanent debt: PV = 11.25 ÷ 0.09 = **₹125 crore**, which is t × D = 0.25 × 500 ✓.",
             "5-year debt: PV = 11.25 × [1 − 1.09⁻⁵] ÷ 0.09 = 11.25 × 3.890 = **₹43.76 crore**.",
             "Lesson: t × D assumes the debt is permanent. Temporary debt is worth much less.",
@@ -1186,7 +1248,7 @@ with tabs[6]:
         f4 = go.Figure(go.Scatter(x=rs[lab_x], y=rs["Optimal D/V (%)"], mode="lines+markers", line=dict(color=NAVY, width=4)))
         f4.update_layout(height=420, xaxis_title=lab_x, yaxis_title="Optimal debt ratio (%)", template="simple_white", font=dict(size=15))
         st.plotly_chart(f4, width="stretch")
-        msg = {"Tax rate": "Higher tax → a bigger shield → **more debt**. At 0% tax there's no benefit, so the optimum is no debt (MM).",
+        msg = {"Tax rate": "Higher tax → a bigger shield → **more debt**. At 0% tax there's no tax benefit. Pure MM would say debt then doesn't matter at all; but in this model lenders also charge a spread that rises with debt, so with no tax any debt only adds cost and the optimum is **no debt**.",
                "Asset beta": "In this model a riskier business has a higher Ku, so each rupee of tax shield is worth more and the optimum creeps up. "
                              "In practice riskier businesses also face steeper spreads (change b too), which pulls the optimum down: "
                              "that's why volatile firms borrow less.",
@@ -1212,14 +1274,14 @@ with tabs[7]:
     sticky("<b>Optimum.</b> Where the slope of WACC is zero: marginal tax saving = marginal after-tax credit cost.", "org", big=True)
     st.latex(r"t \times \text{Ku} = (1 - t) \times [\text{spread} + (\text{D/V}) \times \text{change in spread}]")
     o1, o2 = st.columns(2)
-    with o1: sticky("With <b>t = 0</b> the left side is zero: debt only adds cost, so there's no optimum. MM holds.", "blue")
+    with o1: sticky("With <b>t = 0</b> the left side is zero. In pure MM (no credit costs) debt then doesn't matter: WACC = Ku at every level. Here the spread still costs something, so debt only adds cost and the best is <b>no debt</b>.", "blue")
     with o2: sticky("⚠️ The model treats the rising spread as the only distress cost (no lost customers, suppliers or staff), "
                     "assumes a debt beta of zero when relevering, and is only as good as the spread curve. Read the answer as a range.", "pink")
 
 # ------------------------------------------------------------------ tab 6
 with tabs[9]:
     st.markdown("<div class='pin-title'>📌 Try these in class</div>", unsafe_allow_html=True)
-    CQ = [("Set the tax rate to <b>0%</b>. Where is the optimum?", "No debt. Without taxes, debt only adds cost: MM."),
+    CQ = [("Set the tax rate to <b>0%</b>. Where is the optimum?", "No debt. With no tax there's no benefit from debt. Pure MM says debt is then irrelevant; add a credit spread that rises with debt and debt only adds cost."),
           ("Turn on <b>Hold the spread fixed</b>. What happens?", "WACC falls forever: Midland's debt dial."),
           ("Pick <b>Stable utility</b>, then <b>Volatile tech</b>. Who should borrow more, and why?", "The utility: lenders charge it less as it borrows."),
           ("On the <b>Rating ladder</b>, make BBB cheaper by 1 point. Does the optimum move?", "Often it jumps a whole band: step functions give lumpy answers."),
